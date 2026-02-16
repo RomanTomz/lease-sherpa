@@ -116,10 +116,11 @@ class DocumentProcessor:
             'service_charge': self._extract_service_charge(text)
         }
         
-        # Only create PropertyDetails if we extracted meaningful information
-        if property_details['address'] or property_details['property_type']:
+        # PropertyDetails requires address, property_type and tenure_type.
+        required_fields = ('address', 'property_type', 'tenure_type')
+        if all(property_details[field] is not None for field in required_fields):
             return PropertyDetails(**{k: v for k, v in property_details.items() if v is not None})
-        
+
         return None
     
     async def extract_shared_ownership_details(self, text: str) -> Optional[SharedOwnershipDetails]:

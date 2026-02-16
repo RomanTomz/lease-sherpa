@@ -149,11 +149,11 @@ def interactive():
 
 @cli.command()
 @click.argument('file_path', type=click.Path(exists=True))
-@click.option('--type', 'doc_type', 
+@click.option('--type', 'doc_type',
               type=click.Choice(['lease_agreement', 'shared_ownership_lease', 'service_charge_bill']),
               required=True,
               help='Type of document being analyzed')
-def analyze():
+def analyze(file_path: str, doc_type: str):
     """Analyze a lease document or related file."""
     
     async def _analyze_document():

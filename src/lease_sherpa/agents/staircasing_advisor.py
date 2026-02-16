@@ -44,7 +44,6 @@ class StaircasingAdvisorAgent(BaseLeaseAgent):
     def __init__(self, model_name: Optional[str] = None):
         super().__init__(model_name)
         self.valuation_service = ValuationService()
-        self._setup_agent_tools()
     
     def _get_default_system_prompt(self) -> str:
         return """
