@@ -7,7 +7,7 @@ from decimal import Decimal
 from enum import Enum
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class PropertyType(str, Enum):
@@ -57,14 +57,16 @@ class PropertyDetails(BaseModel):
     ground_rent: Optional[Decimal] = None
     service_charge: Optional[Decimal] = None
     
-    @validator('lease_length_years', pre=True)
-    def calculate_lease_length(cls, v, values):
-        if v is None and 'lease_start_date' in values and 'lease_end_date' in values:
-            start = values['lease_start_date']
-            end = values['lease_end_date']
-            if start and end:
-                return (end - start).days // 365
-        return v
+    @model_validator(mode='before')
+    @classmethod
+    def calculate_lease_length(cls, values):
+        if isinstance(values, dict):
+            if values.get('lease_length_years') is None:
+                start = values.get('lease_start_date')
+                end = values.get('lease_end_date')
+                if start and end:
+                    values['lease_length_years'] = (end - start).days // 365
+        return values
 
 
 class SharedOwnershipDetails(BaseModel):
@@ -166,28 +168,32 @@ class StaircasingCalculation(BaseModel):
     new_total_share: Decimal = Field(ge=0, le=100)
     property_value: Decimal = Field(gt=0)
     cost_of_additional_share: Decimal
-    valuation_fee: Decimal = Field(default=150.0)
-    admin_fee: Decimal = Field(default=200.0)
-    legal_fees_estimate: Decimal = Field(default=500.0)
+    valuation_fee: Decimal = Field(default=Decimal("600.00"))
+    admin_fee: Decimal = Field(default=Decimal("200.00"))
+    legal_fees_estimate: Decimal = Field(default=Decimal("500.00"))
     total_cost: Decimal
     new_monthly_rent: Decimal
     monthly_savings: Decimal
     
-    @validator('new_total_share')
-    def validate_new_share(cls, v, values):
-        if 'current_share' in values and 'additional_share' in values:
-            calculated = values['current_share'] + values['additional_share']
-            if abs(calculated - v) > 0.01:  # Allow small floating point differences
+    @model_validator(mode='after')
+    def validate_new_share(self):
+        if self.current_share is not None and self.additional_share is not None:
+            calculated = self.current_share + self.additional_share
+            if abs(calculated - self.new_total_share) > Decimal('0.01'):
                 raise ValueError("New total share must equal current + additional share")
-        return v
+        return self
     
-    @validator('total_cost')
-    def calculate_total_cost(cls, v, values):
-        components = ['cost_of_additional_share', 'valuation_fee', 'admin_fee', 'legal_fees_estimate']
-        calculated_total = sum(values.get(comp, 0) for comp in components)
-        if abs(calculated_total - v) > 0.01:
-            return calculated_total
-        return v
+    @model_validator(mode='after')
+    def calculate_total_cost(self):
+        calculated_total = (
+            self.cost_of_additional_share + 
+            self.valuation_fee + 
+            self.admin_fee + 
+            self.legal_fees_estimate
+        )
+        if abs(calculated_total - self.total_cost) > Decimal('0.01'):
+            self.total_cost = calculated_total
+        return self
 
 
 class StaircasingAdvice(BaseModel):

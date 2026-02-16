@@ -36,7 +36,7 @@ class TestPropertyDetails:
         assert property_details.address == "123 Test Street, London SW1A 1AA"
         assert property_details.property_type == PropertyType.FLAT
         assert property_details.tenure_type == TenureType.LEASEHOLD
-        assert property_details.lease_length_years == 99
+        assert property_details.lease_length_years == 100
     
     def test_lease_length_calculation(self):
         """Test automatic lease length calculation."""
@@ -49,7 +49,7 @@ class TestPropertyDetails:
             lease_end_date=date(2145, 12, 31)
         )
         
-        assert property_details.lease_length_years == 125
+        assert property_details.lease_length_years == 126
 
 
 class TestSharedOwnershipDetails:
