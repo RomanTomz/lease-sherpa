@@ -5,7 +5,7 @@ Pydantic models for Lease Sherpa application.
 from datetime import date, datetime
 from decimal import Decimal
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -205,3 +205,165 @@ class StaircasingAdvice(BaseModel):
     required_documents: List[str] = Field(default_factory=list)
     potential_risks: List[str] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=datetime.now)
+
+
+# Enhanced Citation Models
+
+class LegalCitation(BaseModel):
+    """Legal citation with source details."""
+    source_type: Literal["legislation", "case_law", "guidance", "regulation"]
+    title: str
+    section: Optional[str] = None
+    url: str
+    date_accessed: datetime = Field(default_factory=datetime.now)
+    relevance_score: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    quoted_text: Optional[str] = None
+    
+    def __str__(self) -> str:
+        """Format citation for display."""
+        citation = f"{self.title}"
+        if self.section:
+            citation += f", {self.section}"
+        citation += f" ({self.url}) - Accessed {self.date_accessed.strftime('%d/%m/%Y')}"
+        return citation
+
+
+class CaseIssueType(str, Enum):
+    """Types of housing issues for case management."""
+    SERVICE_CHARGE = "service_charge"
+    REPAIRS_MAINTENANCE = "repairs_maintenance"  
+    NOISE_NUISANCE = "noise_nuisance"
+    MAJOR_WORKS = "major_works"
+    GROUND_RENT = "ground_rent"
+    STAIRCASING = "staircasing"
+    LEASE_EXTENSION = "lease_extension"
+    RIGHT_TO_MANAGE = "right_to_manage"
+    DISPUTE_RESOLUTION = "dispute_resolution"
+    OTHER = "other"
+
+
+class CaseStatus(str, Enum):
+    """Case progression status."""
+    INITIAL_ASSESSMENT = "initial_assessment"
+    GATHERING_EVIDENCE = "gathering_evidence"
+    FORMAL_COMPLAINT = "formal_complaint"
+    NEGOTIATION = "negotiation"
+    TRIBUNAL_PREP = "tribunal_prep"
+    TRIBUNAL_PENDING = "tribunal_pending"
+    RESOLVED = "resolved"
+    CLOSED = "closed"
+
+
+class CaseEvidence(BaseModel):
+    """Evidence item in a case."""
+    evidence_id: str = Field(default_factory=lambda: f"evidence_{datetime.now().timestamp()}")
+    evidence_type: Literal["document", "photo", "email", "letter", "receipt", "recording", "other"]
+    title: str
+    description: Optional[str] = None
+    file_path: Optional[str] = None
+    date_created: Optional[date] = None
+    relevance_note: Optional[str] = None
+    uploaded_at: datetime = Field(default_factory=datetime.now)
+
+
+class CaseAction(BaseModel):
+    """Action taken in a case."""
+    action_id: str = Field(default_factory=lambda: f"action_{datetime.now().timestamp()}")
+    action_type: Literal["letter_sent", "meeting", "call", "email", "document_filed", "payment", "other"]
+    title: str
+    description: str
+    date_taken: date
+    outcome: Optional[str] = None
+    next_step_due: Optional[date] = None
+    evidence_ids: List[str] = Field(default_factory=list)
+    created_at: datetime = Field(default_factory=datetime.now)
+
+
+class Case(BaseModel):
+    """Complete case management model."""
+    case_id: str = Field(default_factory=lambda: f"case_{datetime.now().timestamp()}")
+    title: str
+    issue_type: CaseIssueType
+    status: CaseStatus = CaseStatus.INITIAL_ASSESSMENT
+    
+    # Property and parties
+    property_address: str
+    landlord_name: Optional[str] = None
+    managing_agent: Optional[str] = None
+    freeholder: Optional[str] = None
+    
+    # Issue details
+    issue_description: str
+    date_issue_started: Optional[date] = None
+    outcome_sought: str
+    estimated_value: Optional[Decimal] = None
+    
+    # Case progression
+    evidence_list: List[CaseEvidence] = Field(default_factory=list)
+    actions_taken: List[CaseAction] = Field(default_factory=list)
+    
+    # Timeline and deadlines
+    next_deadline: Optional[date] = None
+    next_recommended_action: Optional[str] = None
+    
+    # Documentation
+    relevant_citations: List[LegalCitation] = Field(default_factory=list)
+    case_notes: str = ""
+    
+    # Metadata
+    created_at: datetime = Field(default_factory=datetime.now)
+    updated_at: datetime = Field(default_factory=datetime.now)
+    
+    @model_validator(mode='after')
+    def update_timestamp(self):
+        """Update the updated_at timestamp."""
+        self.updated_at = datetime.now()
+        return self
+
+
+# Enhanced Response Models with Citations
+
+class CitedAdvisoryResponse(BaseModel):
+    """Advisory response with proper legal citations."""
+    advice: str
+    citations: List[LegalCitation] = Field(default_factory=list)
+    confidence_level: Literal["high", "medium", "low"] = "medium"
+    limitations: List[str] = Field(default_factory=list)
+    recommended_actions: List[str] = Field(default_factory=list)
+    case_id: Optional[str] = None
+    created_at: datetime = Field(default_factory=datetime.now)
+    
+    def add_disclaimer(self) -> str:
+        """Add standard legal disclaimer."""
+        disclaimer = (
+            "\n\n⚠️  IMPORTANT: This is AI-generated advice for information only. "
+            "It does not constitute legal advice. For complex matters, consult "
+            "a qualified solicitor or housing advisor."
+        )
+        if self.confidence_level == "low":
+            disclaimer += (
+                "\n\n🔍 CONFIDENCE NOTE: I'm not confident about some aspects of this advice. "
+                "Please verify the legislation and consider professional consultation."
+            )
+        return disclaimer
+
+
+# Export all models
+__all__ = [
+    # Enums
+    "PropertyType", "TenureType", "DocumentType", "QueryType", "LetterType", 
+    "CaseIssueType", "CaseStatus",
+    
+    # Core Models  
+    "PropertyDetails", "SharedOwnershipDetails", "LeaseDocument",
+    "UserQuery", "LegislationReference", "AdvisoryResponse",
+    
+    # Letter Models
+    "LetterRequest", "GeneratedLetter",
+    
+    # Staircasing Models
+    "StaircasingCalculation", "StaircasingAdvice", 
+    
+    # Enhanced Models
+    "LegalCitation", "CaseEvidence", "CaseAction", "Case", "CitedAdvisoryResponse"
+]

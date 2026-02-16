@@ -17,15 +17,19 @@ from ..core.config import settings
 class RAGService:
     """Service for managing document embeddings and retrieval."""
     
-    def __init__(self):
-        self.embeddings = OpenAIEmbeddings(openai_api_key=settings.openai_api_key)
+    def __init__(self, embeddings_service=None):
+        # Use injected embeddings or create new one
+        self.embeddings = embeddings_service or OpenAIEmbeddings(
+            openai_api_key=settings.openai_api_key
+        )
+        
         self.text_splitter = RecursiveCharacterTextSplitter(
             chunk_size=settings.chunk_size,
             chunk_overlap=settings.chunk_overlap,
             separators=["\n\n", "\n", ". ", " ", ""]
         )
         
-        # Initialize ChromaDB
+        # Initialize ChromaDB with explicit embedding function
         self.chroma_client = chromadb.PersistentClient(
             path=settings.vector_db_path,
             settings=ChromaSettings(
@@ -34,20 +38,30 @@ class RAGService:
             )
         )
         
-        # Get or create collection
+        # Get or create collection with embedding function
         self.collection = self._get_or_create_collection()
-        logger.info("RAGService initialized with ChromaDB")
+        logger.info("RAGService initialized with ChromaDB and OpenAI embeddings")
     
     def _get_or_create_collection(self):
-        """Get existing collection or create new one."""
+        """Get existing collection or create new one with proper embedding function."""
+        from chromadb.utils import embedding_functions
+        
+        # Create OpenAI embedding function for ChromaDB
+        openai_ef = embedding_functions.OpenAIEmbeddingFunction(
+            api_key=settings.openai_api_key,
+            model_name="text-embedding-3-small"  # Updated to latest model
+        )
+        
         try:
             collection = self.chroma_client.get_collection(
-                name=settings.vector_db_collection
+                name=settings.vector_db_collection,
+                embedding_function=openai_ef
             )
             logger.info(f"Using existing collection: {settings.vector_db_collection}")
         except Exception:
             collection = self.chroma_client.create_collection(
                 name=settings.vector_db_collection,
+                embedding_function=openai_ef,
                 metadata={"description": "Lease documents and related content"}
             )
             logger.info(f"Created new collection: {settings.vector_db_collection}")
