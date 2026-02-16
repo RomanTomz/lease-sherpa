@@ -7,13 +7,13 @@ from typing import Any, Dict, List, Optional, Union
 
 from loguru import logger
 
-from .agents.advisory import AdvisoryAgent
-from .agents.document_analyzer import DocumentAnalyzerAgent, DocumentAnalysisResult
-from .agents.legislation_researcher import LegislationResearcherAgent
-from .agents.letter_drafter import LetterDrafterAgent
-from .agents.staircasing_advisor import StaircasingAdvisorAgent
-from .core.config import settings
-from .models import (
+from ..agents.advisory import AdvisoryAgent
+from ..agents.document_analyzer import DocumentAnalyzerAgent, DocumentAnalysisResult
+from ..agents.legislation_researcher import LegislationResearcherAgent
+from ..agents.letter_drafter import LetterDrafterAgent
+from ..agents.staircasing_advisor import StaircasingAdvisorAgent
+from .config import settings
+from ..models import (
     AdvisoryResponse,
     DocumentType,
     GeneratedLetter,

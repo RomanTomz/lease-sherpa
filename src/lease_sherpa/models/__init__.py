@@ -100,7 +100,7 @@ class UserQuery(BaseModel):
     question: str
     context: Optional[str] = None
     document_ids: List[str] = Field(default_factory=list)
-    urgency: Optional[str] = Field(default="normal", regex="^(low|normal|high|urgent)$")
+    urgency: Optional[str] = Field(default="normal", pattern="^(low|normal|high|urgent)$")
 
 
 class LegislationReference(BaseModel):
@@ -144,7 +144,7 @@ class LetterRequest(BaseModel):
     subject: str
     key_points: List[str]
     supporting_documents: List[str] = Field(default_factory=list)
-    tone: str = Field(default="formal", regex="^(formal|assertive|diplomatic)$")
+    tone: str = Field(default="formal", pattern="^(formal|assertive|diplomatic)$")
     deadline_requested: Optional[date] = None
 
 
