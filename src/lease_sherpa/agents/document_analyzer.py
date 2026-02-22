@@ -32,10 +32,15 @@ class DocumentAnalysisResult(BaseModel):
 class DocumentAnalyzerAgent(BaseLeaseAgent):
     """Agent responsible for analyzing lease documents and creating RAG systems."""
     
-    def __init__(self, model_name: Optional[str] = None):
+    def __init__(
+        self,
+        model_name: Optional[str] = None,
+        document_processor: Optional[DocumentProcessor] = None,
+        rag_service: Optional[RAGService] = None,
+    ):
         super().__init__(model_name)
-        self.document_processor = DocumentProcessor()
-        self.rag_service = RAGService()
+        self.document_processor = document_processor or DocumentProcessor()
+        self.rag_service = rag_service or RAGService()
     
     def _get_default_system_prompt(self) -> str:
         return prompt_loader.load("document_analyzer", "system")

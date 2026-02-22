@@ -42,9 +42,13 @@ class StaircasingStrategy(BaseModel):
 class StaircasingAdvisorAgent(BaseLeaseAgent):
     """Agent specialized in shared ownership staircasing advice."""
     
-    def __init__(self, model_name: Optional[str] = None):
+    def __init__(
+        self,
+        model_name: Optional[str] = None,
+        valuation_service: Optional[ValuationService] = None,
+    ):
         super().__init__(model_name)
-        self.valuation_service = ValuationService()
+        self.valuation_service = valuation_service or ValuationService()
     
     def _get_default_system_prompt(self) -> str:
         return prompt_loader.load("staircasing_advisor", "system")

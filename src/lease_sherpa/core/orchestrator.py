@@ -49,12 +49,21 @@ class LeaseAdvisorOrchestrator:
         self.template_service = TemplateService()
         self.valuation_service = ValuationService()
         
-        # Initialize agents (they create their own service instances internally)
-        self.document_analyzer = DocumentAnalyzerAgent()
-        self.legislation_researcher = LegislationResearcherAgent()
-        self.advisory_agent = AdvisoryAgent()
-        self.letter_drafter = LetterDrafterAgent()
-        self.staircasing_advisor = StaircasingAdvisorAgent()
+        # Initialize agents with shared services (dependency injection)
+        self.document_analyzer = DocumentAnalyzerAgent(
+            document_processor=self.doc_processor,
+            rag_service=self.rag_service,
+        )
+        self.legislation_researcher = LegislationResearcherAgent(
+            legislation_service=self.legislation_service,
+        )
+        self.advisory_agent = AdvisoryAgent(
+            document_analyzer=self.document_analyzer,
+            legislation_researcher=self.legislation_researcher,
+            rag_service=self.rag_service,
+        )
+        self.letter_drafter = LetterDrafterAgent(template_service=self.template_service)
+        self.staircasing_advisor = StaircasingAdvisorAgent(valuation_service=self.valuation_service)
         
         # Case management
         self.active_cases: Dict[str, Case] = {}
@@ -296,8 +305,8 @@ class LeaseAdvisorOrchestrator:
             # Get document context if available
             document_context = ""
             if query.document_ids:
-                doc_results = await self.rag_service.search_similar(query.question, limit=5)
-                document_context = "\n".join([doc.get('content', '') for doc in doc_results])
+                doc_results = await self.rag_service.search(query.question, limit=5)
+                document_context = "\n".join([doc.get('text', '') for doc in doc_results])
             
             # Generate response with citations
             response = await self.advisory_agent.process_with_citations(

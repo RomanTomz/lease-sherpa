@@ -26,9 +26,13 @@ class LetterDraftingContext(BaseModel):
 class LetterDrafterAgent(BaseLeaseAgent):
     """Agent responsible for drafting formal letters and correspondence."""
     
-    def __init__(self, model_name: Optional[str] = None):
+    def __init__(
+        self,
+        model_name: Optional[str] = None,
+        template_service: Optional[TemplateService] = None,
+    ):
         super().__init__(model_name)
-        self.template_service = TemplateService()
+        self.template_service = template_service or TemplateService()
     
     def _get_default_system_prompt(self) -> str:
         return prompt_loader.load("letter_drafter", "system")
