@@ -1,0 +1,26 @@
+[Your Name]
+[Your Address]
+[Date]
+
+[Management Company Name]
+[Management Company Address]
+
+Dear Sir/Madam,
+
+Re: Service Charge Query - Account Reference: {{ account_reference }}
+
+I am writing regarding my service charge account for {{ property_address }}.
+
+I have queries about the following charges:
+{{ charge_queries }}
+
+Under Section 21 of the Landlord and Tenant Act 1985, I request:
+1. A detailed breakdown of all charges
+2. Copies of invoices and supporting documentation
+3. Evidence of consultation where required under Section 20
+
+Please provide this information within 21 days.
+
+Yours faithfully,
+
+[Your Name]

@@ -49,25 +49,12 @@ class LeaseAdvisorOrchestrator:
         self.template_service = TemplateService()
         self.valuation_service = ValuationService()
         
-        # Initialize agents with shared services (avoiding duplication)
-        self.document_analyzer = DocumentAnalyzerAgent(
-            rag_service=self.rag_service,
-            doc_processor=self.doc_processor
-        )
-        self.legislation_researcher = LegislationResearcherAgent(
-            legislation_service=self.legislation_service
-        )
-        # Advisory agent gets access to other agents' services, not the agents themselves
-        self.advisory_agent = AdvisoryAgent(
-            rag_service=self.rag_service,
-            legislation_service=self.legislation_service
-        )
-        self.letter_drafter = LetterDrafterAgent(
-            template_service=self.template_service
-        )
-        self.staircasing_advisor = StaircasingAdvisorAgent(
-            valuation_service=self.valuation_service
-        )
+        # Initialize agents (they create their own service instances internally)
+        self.document_analyzer = DocumentAnalyzerAgent()
+        self.legislation_researcher = LegislationResearcherAgent()
+        self.advisory_agent = AdvisoryAgent()
+        self.letter_drafter = LetterDrafterAgent()
+        self.staircasing_advisor = StaircasingAdvisorAgent()
         
         # Case management
         self.active_cases: Dict[str, Case] = {}
@@ -148,6 +135,18 @@ class LeaseAdvisorOrchestrator:
             
         except Exception as e:
             logger.error(f"Error processing quick question: {str(e)}")
+            return f"I'm sorry, I encountered an error: {str(e)}"
+
+    async def get_quick_answer(self, question: str) -> str:
+        """
+        Get a quick answer using the advisory agent's quick advice functionality.
+        """
+        logger.info(f"Getting quick answer for: {question[:100]}...")
+        
+        try:
+            return await self.advisory_agent.get_quick_advice(question)
+        except Exception as e:
+            logger.error(f"Error getting quick answer: {str(e)}")
             return f"I'm sorry, I encountered an error: {str(e)}"
 
     async def draft_letter(

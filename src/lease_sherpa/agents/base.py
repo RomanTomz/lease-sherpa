@@ -58,18 +58,28 @@ class BaseLeaseAgent(ABC):
         response_model: Optional[Type[T]] = None
     ) -> Union[str, T]:
         """Run the agent with a prompt and optional context."""
-        run_context = RunContext() if context else None
         
         if response_model:
             result = await self.agent.run(
                 prompt,
-                ctx=run_context,
                 response_model=response_model
             )
-            return result.data
+            # Handle different pydantic-ai versions
+            if hasattr(result, 'data'):
+                return result.data
+            elif hasattr(result, 'output'):
+                return result.output
+            else:
+                return result
         else:
-            result = await self.agent.run(prompt, ctx=run_context)
-            return result.data
+            result = await self.agent.run(prompt)
+            # Handle different pydantic-ai versions - extract text output
+            if hasattr(result, 'data'):
+                return result.data
+            elif hasattr(result, 'output'):
+                return result.output
+            else:
+                return str(result)
     
     def update_system_prompt(self, new_prompt: str) -> None:
         """Update the system prompt and reinitialize the agent."""

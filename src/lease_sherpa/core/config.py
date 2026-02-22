@@ -7,6 +7,10 @@ from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, Field
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
 
 
 class Settings(BaseModel):

@@ -1,0 +1,29 @@
+[Your Name]
+[Your Address]
+[Date]
+
+[Housing Association Name]
+[Housing Association Address]
+
+Dear Sir/Madam,
+
+Re: Shared Ownership Staircasing Request - {{ property_address }}
+
+I am writing to formally request to staircase my shared ownership property.
+
+Current Details:
+- Current share owned: {{ current_share }}%
+- Additional share requested: {{ additional_share }}%
+- Property address: {{ property_address }}
+
+I would like to request:
+1. A current market valuation of the property
+2. A staircasing pack with all necessary forms
+3. Details of the process and expected timescales
+4. Confirmation of all costs involved
+
+Please confirm receipt of this request and provide the valuation arrangements.
+
+Yours faithfully,
+
+[Your Name]
