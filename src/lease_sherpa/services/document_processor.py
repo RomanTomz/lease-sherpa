@@ -65,18 +65,59 @@ class DocumentProcessor:
         
         with open(file_path, 'rb') as file:
             pdf_reader = pypdf.PdfReader(file)
-            
+
             for page_num, page in enumerate(pdf_reader.pages):
                 try:
                     page_text = page.extract_text()
-                    if page_text.strip():
+                    if page_text and page_text.strip():
                         text_content.append(f"--- Page {page_num + 1} ---\n{page_text}")
                 except Exception as e:
                     logger.warning(f"Error extracting text from page {page_num + 1}: {str(e)}")
                     continue
-        
-        return "\n\n".join(text_content)
+
+        extracted_text = "\n\n".join(text_content)
+        if extracted_text.strip():
+            return extracted_text
+
+        logger.warning("No extractable text found in PDF via pypdf; attempting OCR fallback if enabled")
+        ocr_text = await self._extract_pdf_text_with_ocr(file_path)
+        if ocr_text.strip():
+            return ocr_text
+
+        raise ValueError(
+            "No text could be extracted from the PDF. The file may be scanned/image-based "
+            "and OCR is not enabled/configured. Enable OCR or provide a text-based PDF."
+        )
     
+
+    async def _extract_pdf_text_with_ocr(self, file_path: str) -> str:
+        """Attempt OCR extraction for image-based PDFs when explicitly enabled."""
+        if not settings.ocr_enabled:
+            return ""
+
+        try:
+            import pytesseract
+            from pdf2image import convert_from_path
+        except Exception:
+            logger.warning(
+                "OCR is enabled but optional OCR dependencies are missing "
+                "(pytesseract and pdf2image)."
+            )
+            return ""
+
+        text_content = []
+        try:
+            images = convert_from_path(file_path)
+            for page_num, image in enumerate(images, start=1):
+                page_text = pytesseract.image_to_string(image, lang=settings.ocr_language).strip()
+                if page_text:
+                    text_content.append(f"--- OCR Page {page_num} ---\n{page_text}")
+        except Exception as exc:
+            logger.warning(f"OCR extraction failed: {exc}")
+            return ""
+
+        return "\n\n".join(text_content)
+
     async def _extract_from_docx(self, file_path: str) -> str:
         """Extract text from DOCX files."""
         doc = Document(file_path)

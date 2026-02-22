@@ -4,7 +4,7 @@ Legislation service for researching UK housing law and regulations.
 
 import asyncio
 from typing import Any, Dict, List, Optional
-from urllib.parse import quote_plus, urljoin
+from urllib.parse import urljoin
 
 import httpx
 from bs4 import BeautifulSoup
@@ -107,14 +107,17 @@ class LegislationService:
         try:
             # Gov.uk search API (simplified approach)
             search_terms = f"housing {topic} leasehold guidance"
-            encoded_terms = quote_plus(search_terms)
             
             # Note: Gov.uk doesn't have a public API, so this is a simplified approach
             # In practice, you'd need to use web scraping or official APIs
             
             results = []
             
-            # Mock some common guidance documents that would be found
+            if not settings.allow_mock_legislation_data:
+                logger.warning("Live gov.uk guidance search is not yet implemented; mock fallback disabled")
+                return []
+
+            # Mock fallback guidance documents
             guidance_docs = [
                 {
                     "title": "Leasehold property: Service charges guide",
@@ -178,8 +181,11 @@ class LegislationService:
     async def _get_relevant_act_sections(self, act_path: str, topic: str) -> List[Dict[str, Any]]:
         """Get sections of a specific act that are relevant to the topic."""
         
-        # This would normally fetch and parse the actual legislation
-        # For now, return mock data based on common sections
+        # TODO: Replace with live section retrieval from legislation.gov.uk APIs.
+        if not settings.allow_mock_legislation_data:
+            return []
+
+        # Mock fallback data based on common sections
         
         section_mappings = {
             "ukpga/1967/35": [  # Leasehold Reform Act 1967
@@ -235,7 +241,11 @@ class LegislationService:
         
         logger.info(f"Getting recent changes for: {topic}")
         
-        # Mock recent changes - in practice would query legislation databases
+        if not settings.allow_mock_legislation_data:
+            logger.warning("Recent legislation changes require live integration; mock fallback disabled")
+            return []
+
+        # Mock fallback recent changes
         recent_changes = [
             {
                 "title": "Leasehold Reform (Ground Rent) Act 2022",
@@ -271,7 +281,11 @@ class LegislationService:
         
         logger.info(f"Searching tribunal cases for: {topic}")
         
-        # Mock tribunal cases - in practice would query tribunal databases
+        if not settings.allow_mock_legislation_data:
+            logger.warning("Tribunal case search requires live integration; mock fallback disabled")
+            return []
+
+        # Mock fallback tribunal cases
         tribunal_cases = [
             {
                 "title": "Avon Ground Rents Ltd v Child [2018] UKUT 204 (LC)",
@@ -314,7 +328,11 @@ class LegislationService:
     async def get_guidance_documents(self, topic: str) -> List[Dict[str, Any]]:
         """Get official guidance documents on a topic."""
         
-        # Mock guidance documents
+        if not settings.allow_mock_legislation_data:
+            logger.warning("Guidance document retrieval requires live integration; mock fallback disabled")
+            return []
+
+        # Mock fallback guidance documents
         guidance_docs = [
             {
                 "title": "Leasehold Advisory Service - Service Charges Guide",

@@ -33,6 +33,14 @@ class Settings(BaseModel):
     max_file_size_mb: int = Field(default=50, description="Maximum file size in MB")
     chunk_size: int = Field(default=1000, description="Text chunk size")
     chunk_overlap: int = Field(default=200, description="Text chunk overlap")
+    ocr_enabled: bool = Field(default=False, description="Enable OCR fallback for scanned PDFs")
+    ocr_language: str = Field(default="eng", description="OCR language code")
+
+    # Trust / data-source controls
+    allow_mock_legislation_data: bool = Field(
+        default=False,
+        description="Allow fallback mock legal datasets when live retrieval fails",
+    )
     
     # External APIs
     gov_uk_api_base: str = "https://www.gov.uk"
@@ -67,14 +75,17 @@ class Settings(BaseModel):
             'CHUNK_OVERLAP': 'chunk_overlap',
             'MAX_FILE_SIZE_MB': 'max_file_size_mb',
             'LETTER_TEMPLATES_PATH': 'letter_templates_path',
-            'OUTPUT_PATH': 'output_path'
+            'OUTPUT_PATH': 'output_path',
+            'OCR_ENABLED': 'ocr_enabled',
+            'OCR_LANGUAGE': 'ocr_language',
+            'ALLOW_MOCK_LEGISLATION_DATA': 'allow_mock_legislation_data'
         }
         
         for env_var, setting_name in env_mappings.items():
             env_value = os.getenv(env_var)
             if env_value is not None:
                 # Convert string values to appropriate types
-                if setting_name in ['debug']:
+                if setting_name in ['debug', 'ocr_enabled', 'allow_mock_legislation_data']:
                     env_values[setting_name] = env_value.lower() in ('true', '1', 'yes', 'on')
                 elif setting_name in ['chunk_size', 'chunk_overlap', 'max_file_size_mb']:
                     env_values[setting_name] = int(env_value)

@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from .base import BaseLeaseAgent
 from .document_analyzer import DocumentAnalyzerAgent
 from .legislation_researcher import LegislationResearcherAgent
-from ..models import AdvisoryResponse, LegislationReference, UserQuery
+from ..models import AdvisoryResponse, CitedAdvisoryResponse, LegalCitation, LegislationReference, UserQuery
 from ..services.rag_service import RAGService
 from ..utils.prompt_loader import prompt_loader
 
@@ -28,11 +28,17 @@ class PersonalizedAdvice(BaseModel):
 class AdvisoryAgent(BaseLeaseAgent):
     """Main advisory agent that provides comprehensive guidance."""
     
-    def __init__(self, model_name: Optional[str] = None):
+    def __init__(
+        self,
+        model_name: Optional[str] = None,
+        document_analyzer: Optional[DocumentAnalyzerAgent] = None,
+        legislation_researcher: Optional[LegislationResearcherAgent] = None,
+        rag_service: Optional[RAGService] = None,
+    ):
         super().__init__(model_name)
-        self.document_analyzer = DocumentAnalyzerAgent()
-        self.legislation_researcher = LegislationResearcherAgent()
-        self.rag_service = RAGService()
+        self.document_analyzer = document_analyzer or DocumentAnalyzerAgent()
+        self.legislation_researcher = legislation_researcher or LegislationResearcherAgent()
+        self.rag_service = rag_service or RAGService()
     
     def _get_default_system_prompt(self) -> str:
         return prompt_loader.load("advisory", "system")
@@ -201,6 +207,47 @@ class AdvisoryAgent(BaseLeaseAgent):
         
         return await self.run_agent(analysis_prompt)
     
+
+    async def process_with_citations(
+        self,
+        query: UserQuery,
+        citations: List[LegalCitation],
+        document_context: str = "",
+    ) -> CitedAdvisoryResponse:
+        """Generate an advisory response that preserves legal citations and confidence."""
+        context = query.context or "No additional context provided"
+        lease_context = document_context if document_context else "No supporting lease excerpts found"
+
+        prompt = (
+            "Provide practical UK housing guidance.\n"
+            f"Question: {query.question}\n"
+            f"Context: {context}\n"
+            f"Document context: {lease_context}\n"
+            "Keep recommendations specific and include any constraints where certainty is low."
+        )
+
+        advice_text = await self.run_agent(prompt)
+
+        confidence = "high" if len(citations) >= 3 else "medium"
+        limitations: List[str] = []
+        if not document_context:
+            confidence = "low" if not citations else confidence
+            limitations.append("No document excerpts were available for this answer")
+        if not citations:
+            confidence = "low"
+            limitations.append("No authoritative legal citations were retrieved")
+
+        return CitedAdvisoryResponse(
+            advice=advice_text,
+            citations=citations,
+            confidence_level=confidence,
+            limitations=limitations,
+            recommended_actions=[
+                "Verify key points against your lease and cited legislation",
+                "Seek qualified legal advice before formal proceedings",
+            ],
+        )
+
     def _extract_clauses_from_results(self, search_results: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """Extract structured clause information from search results."""
         clauses = []
