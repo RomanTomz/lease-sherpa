@@ -7,6 +7,10 @@ from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, Field
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
 
 
 class Settings(BaseModel):
@@ -14,7 +18,7 @@ class Settings(BaseModel):
     
     # API Settings
     openai_api_key: str = Field(..., description="OpenAI API key")
-    model_name: str = Field(default="gpt-4-1106-preview", description="AI model to use")
+    model_name: str = Field(default="gpt-4o", description="AI model to use")
     
     # Application Settings
     app_name: str = "Lease Sherpa"
@@ -88,15 +92,26 @@ class Settings(BaseModel):
         Path(self.vector_db_path).mkdir(parents=True, exist_ok=True)
         Path(self.letter_templates_path).mkdir(parents=True, exist_ok=True)
         Path(self.output_path).mkdir(parents=True, exist_ok=True)
+    
+    def validate_for_ai_operations(self):
+        """Validate settings specifically for AI operations that require API key."""
+        if not self.openai_api_key or self.openai_api_key == "not_configured":
+            raise ValueError(
+                "❌ OpenAI API key is required but not configured.\n\n"
+                "Please set your API key using one of these methods:\n"
+                "1. Environment variable: export OPENAI_API_KEY='your-key-here'\n"
+                "2. Create .env file with: OPENAI_API_KEY=your-key-here\n\n"
+                "Get your API key from: https://platform.openai.com/api-keys"
+            )
 
 
-# Global settings instance - will be created when first imported
+# Global settings instance
 def _create_settings():
-    """Create settings instance, handling missing API key gracefully."""
+    """Create settings instance, allowing import without API key validation."""
     try:
         return Settings()
     except Exception:
-        # If no API key provided, create with placeholder for development
+        # Return with placeholder for development/testing
         return Settings(openai_api_key="not_configured")
 
 settings = _create_settings()

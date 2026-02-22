@@ -12,6 +12,8 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.progress import Progress, SpinnerColumn, TextColumn
 from rich.prompt import Prompt
+from rich.table import Table
+from rich.text import Text
 
 from .core.config import settings
 from .core.orchestrator import LeaseAdvisorOrchestrator
@@ -277,6 +279,203 @@ def status():
         console.print(f"📏 Chunk Size: {stats['configuration']['chunk_size']}")
     
     asyncio.run(_show_status())
+
+
+@cli.command()
+@click.option('--title', required=True, help='Case title')
+@click.option('--issue-type', 'issue_type', 
+              type=click.Choice(['service_charge', 'repairs_maintenance', 'noise_nuisance', 
+                               'major_works', 'ground_rent', 'staircasing', 'lease_extension',
+                               'right_to_manage', 'dispute_resolution', 'other']),
+              required=True, help='Type of housing issue')
+@click.option('--property', required=True, help='Property address')
+@click.option('--description', required=True, help='Issue description')
+@click.option('--outcome', required=True, help='Desired outcome')
+def create_case(title: str, issue_type: str, property: str, description: str, outcome: str):
+    """Create a new case for tracking a housing issue."""
+    
+    async def _create_case():
+        try:
+            orchestrator = LeaseAdvisorOrchestrator()
+            
+            case = await orchestrator.create_case(
+                title=title,
+                issue_type=issue_type,
+                property_address=property,
+                issue_description=description,
+                outcome_sought=outcome
+            )
+            
+            console.print(Panel(
+                f"[bold green]Case Created Successfully[/bold green]\n\n"
+                f"Case ID: {case.case_id}\n"
+                f"Title: {case.title}\n"
+                f"Issue Type: {case.issue_type.value}\n"
+                f"Status: {case.status.value}\n"
+                f"Property: {case.property_address}\n\n"
+                f"Use 'lease-sherpa case-status {case.case_id}' to view details.",
+                title="New Case",
+                border_style="green"
+            ))
+            
+        except Exception as e:
+            console.print(f"[red]Error creating case: {str(e)}[/red]")
+    
+    asyncio.run(_create_case())
+
+
+@cli.command()
+def list_cases():
+    """List all active cases."""
+    
+    async def _list_cases():
+        try:
+            orchestrator = LeaseAdvisorOrchestrator()
+            cases = await orchestrator.list_active_cases()
+            
+            if not cases:
+                console.print("[yellow]No active cases found.[/yellow]")
+                return
+            
+            table = Table(title="Active Cases")
+            table.add_column("Case ID", style="cyan")
+            table.add_column("Title", style="white")
+            table.add_column("Issue Type", style="yellow")
+            table.add_column("Status", style="green")
+            table.add_column("Created", style="blue")
+            
+            for case in cases:
+                table.add_row(
+                    case.case_id[:12] + "...",  # Truncate long IDs
+                    case.title,
+                    case.issue_type.value,
+                    case.status.value,
+                    case.created_at.strftime("%Y-%m-%d")
+                )
+            
+            console.print(table)
+            
+        except Exception as e:
+            console.print(f"[red]Error listing cases: {str(e)}[/red]")
+    
+    asyncio.run(_list_cases())
+
+
+@cli.command() 
+@click.argument('case_id', required=True)
+def case_status(case_id: str):
+    """Show detailed status for a specific case."""
+    
+    async def _show_case_status():
+        try:
+            orchestrator = LeaseAdvisorOrchestrator()
+            case = await orchestrator.get_case(case_id)
+            
+            if not case:
+                console.print(f"[red]Case {case_id} not found.[/red]")
+                return
+            
+            # Case overview
+            console.print(Panel(
+                f"[bold]Title:[/bold] {case.title}\n"
+                f"[bold]Issue Type:[/bold] {case.issue_type.value}\n"
+                f"[bold]Status:[/bold] {case.status.value}\n"
+                f"[bold]Property:[/bold] {case.property_address}\n"
+                f"[bold]Created:[/bold] {case.created_at.strftime('%Y-%m-%d %H:%M')}\n"
+                f"[bold]Updated:[/bold] {case.updated_at.strftime('%Y-%m-%d %H:%M')}\n\n"
+                f"[bold]Description:[/bold]\n{case.issue_description}\n\n"
+                f"[bold]Outcome Sought:[/bold]\n{case.outcome_sought}",
+                title=f"Case: {case_id[:12]}...",
+                border_style="blue"
+            ))
+            
+            # Timeline
+            timeline = await orchestrator.get_case_timeline(case_id)
+            if timeline:
+                console.print("\n[bold blue]Case Timeline:[/bold blue]")
+                for event in timeline:
+                    date_str = event['date'].strftime('%Y-%m-%d')
+                    console.print(f"📅 {date_str}: {event['description']}")
+            
+            # Evidence count
+            console.print(f"\n📂 Evidence Items: {len(case.evidence_list)}")
+            console.print(f"📋 Actions Taken: {len(case.actions_taken)}")
+            
+        except Exception as e:
+            console.print(f"[red]Error retrieving case: {str(e)}[/red]")
+    
+    asyncio.run(_show_case_status())
+
+
+@cli.command()
+@click.argument('question', required=True)
+@click.option('--with-citations', is_flag=True, 
+              help='Include legal citations in response')
+def ask_enhanced(question: str, with_citations: bool):
+    """Ask a question with enhanced citation support."""
+    
+    async def _ask_enhanced():
+        try:
+            orchestrator = LeaseAdvisorOrchestrator()
+            
+            console.print(f"[blue]Researching: {question}[/blue]")
+            
+            with Progress(
+                SpinnerColumn(),
+                TextColumn("[progress.description]{task.description}"),
+                console=console
+            ) as progress:
+                task = progress.add_task("Analyzing question and researching legislation...", total=None)
+                
+                from lease_sherpa.models import UserQuery, QueryType
+                
+                query = UserQuery(
+                    query_type=QueryType.GENERAL_ADVICE,
+                    question=question
+                )
+                
+                if with_citations:
+                    response = await orchestrator.process_query_with_citations(query)
+                    
+                    # Display response with citations
+                    console.print(Panel(
+                        f"[bold]Response:[/bold]\n{response.advice}\n\n"
+                        f"[bold]Confidence:[/bold] {response.confidence_level}\n\n"
+                        + (f"[bold]Limitations:[/bold]\n" + "\n".join(f"⚠️  {limitation}" for limitation in response.limitations) + "\n\n" if response.limitations else "")
+                        + (f"[bold]Recommended Actions:[/bold]\n" + "\n".join(f"👉 {action}" for action in response.recommended_actions) if response.recommended_actions else ""),
+                        title="✨ Enhanced Advisory Response",
+                        border_style="green" if response.confidence_level == "high" else "yellow"
+                    ))
+                    
+                    # Display citations
+                    if response.citations:
+                        console.print("\n[bold blue]Legal Citations:[/bold blue]")
+                        for i, citation in enumerate(response.citations, 1):
+                            console.print(f"{i}. {citation}")
+                    
+                    # Add disclaimer
+                    console.print(Text(response.add_disclaimer(), style="italic dim"))
+                                        
+                else:
+                    # Fallback to regular processing
+                    response = await orchestrator.process_user_query(query)
+                    console.print(Panel(
+                        f"[bold]Response:[/bold]\n{response.response}",
+                        title="Response",
+                        border_style="green"
+                    ))
+                    
+        except Exception as e:
+            if "API key" in str(e):
+                console.print(Panel(
+                    str(e),
+                    title="[red]Configuration Error[/red]", 
+                    border_style="red"
+                ))
+            else:
+                console.print(f"[red]Error: {str(e)}[/red]")
+    
+    asyncio.run(_ask_enhanced())
 
 
 @cli.command()

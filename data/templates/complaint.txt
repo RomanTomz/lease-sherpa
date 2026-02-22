@@ -1,0 +1,24 @@
+[Your Name]
+[Your Address]
+[Date]
+
+[Recipient Name]
+[Recipient Address]
+
+Dear [Recipient],
+
+Re: {{ subject }}
+
+I am writing to formally complain about {{ issue_description }}.
+
+{{ complaint_details }}
+
+Under {{ legal_basis }}, I believe that {{ your_position }}.
+
+I would like {{ desired_outcome }} by {{ deadline }}.
+
+I look forward to your prompt response within 14 days of receipt of this letter.
+
+Yours sincerely,
+
+[Your Name]

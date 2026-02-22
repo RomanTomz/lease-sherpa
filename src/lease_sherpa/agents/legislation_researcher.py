@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from .base import BaseLeaseAgent
 from ..models import LegislationReference, UserQuery
 from ..services.legislation_service import LegislationService
+from ..utils.prompt_loader import prompt_loader
 
 
 class LegislationSearchResult(BaseModel):
@@ -39,30 +40,7 @@ class LegislationResearcherAgent(BaseLeaseAgent):
         self.legislation_service = LegislationService()
     
     def _get_default_system_prompt(self) -> str:
-        return """
-        You are a specialist UK housing law researcher with expertise in residential leasehold and shared ownership legislation.
-        
-        Your knowledge covers:
-        - Leasehold Reform Act 1967 and subsequent amendments
-        - Commonhold and Leasehold Reform Act 2002
-        - Housing Act 1996 and later versions
-        - Shared ownership regulations and guidance
-        - Service charge legislation and tribunal cases
-        - Ground rent reforms and recent changes
-        - Leasehold and shared ownership ombudsman decisions
-        - Building safety legislation (post-Grenfell)
-        
-        When researching legislation:
-        1. Find the most current and relevant laws
-        2. Explain complex legal concepts in plain English
-        3. Focus on practical implications for leaseholders
-        4. Identify specific rights and remedies available
-        5. Consider recent changes and upcoming reforms
-        6. Reference authoritative sources (legislation.gov.uk, tribunal decisions)
-        
-        Always indicate when legislation is recent, proposed, or under review.
-        Distinguish between statutory rights and contractual terms.
-        """
+        return prompt_loader.load("legislation_researcher", "system")
     
     def _setup_agent_tools(self) -> None:
         """Setup tools for legislation research."""
@@ -104,24 +82,10 @@ class LegislationResearcherAgent(BaseLeaseAgent):
         search_result = await self.search_legislation_comprehensive(query.question)
         
         # Analyze how the legislation applies to the user's situation
-        analysis_prompt = f"""
-        Based on the following user query and relevant legislation, provide a comprehensive analysis:
-        
-        User Query: {query.question}
-        Context: {query.context or 'None provided'}
-        
-        Relevant Legislation Found:
-        {self._format_legislation_references(search_result.references)}
-        
-        Please analyze:
-        1. Which laws specifically apply to this situation
-        2. What rights and protections are available
-        3. Practical implications and next steps
-        4. Any recent changes that affect this area
-        5. Potential remedies or courses of action
-        
-        Focus on actionable advice based on current law.
-        """
+        analysis_prompt = prompt_loader.load("legislation_researcher", "analysis",
+                                           query=query.question,
+                                           context=query.context or 'None provided',
+                                           legislation_references=self._format_legislation_references(search_result.references))
         
         analysis = await self.run_agent(
             analysis_prompt,
@@ -158,17 +122,11 @@ class LegislationResearcherAgent(BaseLeaseAgent):
             ))
         
         # Generate summary
-        summary_prompt = f"""
-        Summarize the following legislation research results for the query: {query}
-        
-        Found {len(legislation_refs)} relevant legal sources.
-        Recent changes: {len(recent_changes)} items found.
-        
-        Key findings:
-        {self._format_legislation_references(legislation_refs[:5])}  # Top 5 results
-        
-        Provide a concise summary of the legal landscape for this query.
-        """
+        summary_prompt = prompt_loader.load("legislation_researcher", "summary",
+                                          query=query,
+                                          total_results=len(legislation_refs),
+                                          recent_changes_count=len(recent_changes),
+                                          legislation_references=self._format_legislation_references(legislation_refs[:5]))
         
         summary = await self.run_agent(summary_prompt)
         
@@ -188,17 +146,9 @@ class LegislationResearcherAgent(BaseLeaseAgent):
         if not updates:
             return f"No recent updates found for {topic}."
         
-        update_prompt = f"""
-        Summarize the following recent legislation updates for {topic}:
-        
-        {updates}
-        
-        Focus on:
-        - What has changed
-        - When changes take effect
-        - Impact on leaseholders/shared owners
-        - Any transitional arrangements
-        """
+        update_prompt = prompt_loader.load("legislation_researcher", "updates",
+                                          topic=topic,
+                                          updates=updates)
         
         return await self.run_agent(update_prompt)
     
@@ -212,23 +162,9 @@ class LegislationResearcherAgent(BaseLeaseAgent):
         # Research relevant legislation
         legislation = await self.legislation_service.search_legislation(topic)
         
-        comparison_prompt = f"""
-        Compare the following lease clauses with current statutory rights:
-        
-        Lease Clauses:
-        {lease_clauses}
-        
-        Relevant Legislation:
-        {self._format_legislation_references(legislation)}
-        
-        Analysis should cover:
-        1. Where lease terms are less favorable than statutory minimums
-        2. Any potentially unenforceable clauses
-        3. Rights that may override lease terms
-        4. Recommended actions to address discrepancies
-        
-        Be specific about which provisions may be challenged.
-        """
+        comparison_prompt = prompt_loader.load("legislation_researcher", "comparison",
+                                              lease_clauses=lease_clauses,
+                                              legislation_references=self._format_legislation_references(legislation))
         
         return await self.run_agent(comparison_prompt)
     
@@ -262,19 +198,8 @@ class LegislationResearcherAgent(BaseLeaseAgent):
             f"urgent {urgent_topic} protection remedies",
         )
         
-        urgent_prompt = f"""
-        URGENT LEGISLATION QUERY: {urgent_topic}
-        
-        Found legislation: {self._format_legislation_references(urgent_search)}
-        
-        Provide IMMEDIATE guidance on:
-        1. Emergency protections available NOW
-        2. Time-sensitive rights that might be lost
-        3. Urgent actions to take
-        4. Emergency contacts or services
-        5. Deadlines that must be met
-        
-        Prioritize immediate actionable steps.
-        """
+        urgent_prompt = prompt_loader.load("legislation_researcher", "emergency",
+                                          urgent_topic=urgent_topic,
+                                          urgent_search_legislation=self._format_legislation_references(urgent_search))
         
         return await self.run_agent(urgent_prompt)

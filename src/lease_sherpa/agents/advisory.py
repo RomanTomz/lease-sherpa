@@ -11,6 +11,7 @@ from .document_analyzer import DocumentAnalyzerAgent
 from .legislation_researcher import LegislationResearcherAgent
 from ..models import AdvisoryResponse, LegislationReference, UserQuery
 from ..services.rag_service import RAGService
+from ..utils.prompt_loader import prompt_loader
 
 
 class PersonalizedAdvice(BaseModel):
@@ -34,31 +35,7 @@ class AdvisoryAgent(BaseLeaseAgent):
         self.rag_service = RAGService()
     
     def _get_default_system_prompt(self) -> str:
-        return """
-        You are an expert housing advisor specializing in UK residential leasehold and shared ownership matters.
-        
-        Your role is to provide comprehensive, practical advice by combining:
-        - Specific lease terms and conditions from the user's documents
-        - Current housing legislation and statutory rights
-        - Practical experience with similar situations
-        - Risk assessment and strategic planning
-        
-        Your advice should be:
-        1. Personalized to the user's specific situation and lease terms
-        2. Based on current legislation and established legal precedent
-        3. Practical and actionable with clear next steps
-        4. Balanced, highlighting both opportunities and risks
-        5. Written in plain English, avoiding unnecessary legal jargon
-        
-        Always consider:
-        - The user's rights under both their lease and statute
-        - Potential costs, timescales, and realistic outcomes
-        - Alternative approaches and their pros/cons
-        - When professional legal advice might be needed
-        - The strength of the user's position
-        
-        Be honest about limitations and uncertainties. If a situation requires specialist legal advice, say so clearly.
-        """
+        return prompt_loader.load("advisory", "system")
     
     async def process(
         self, 
@@ -118,20 +95,9 @@ class AdvisoryAgent(BaseLeaseAgent):
                 search_results.extend(results)
         
         # Analyze the retrieved information
-        analysis_prompt = f"""
-        Based on the user's query: "{query.question}"
-        
-        Extract relevant information from these lease document excerpts:
-        {search_results}
-        
-        Identify:
-        1. Specific clauses that relate to the user's question
-        2. Key dates, amounts, and percentages
-        3. Relevant restrictions or obligations
-        4. Any ambiguous or potentially problematic terms
-        
-        Focus on information that directly impacts the user's situation.
-        """
+        analysis_prompt = prompt_loader.load("advisory", "lease_analysis",
+                                           query=query.question,
+                                           search_results=search_results)
         
         lease_info = await self.run_agent(analysis_prompt)
         
@@ -150,34 +116,14 @@ class AdvisoryAgent(BaseLeaseAgent):
     ) -> PersonalizedAdvice:
         """Generate comprehensive personalized advice."""
         
-        advice_prompt = f"""
-        Provide comprehensive advice for this user situation:
-        
-        USER QUERY: {query.question}
-        ADDITIONAL CONTEXT: {query.context or 'None'}
-        URGENCY: {query.urgency}
-        
-        THEIR LEASE INFORMATION:
-        {lease_context.get('analysis', 'No lease documents available')}
-        
-        RELEVANT LEGISLATION:
-        {legislation_analysis.analysis}
-        User Rights: {legislation_analysis.user_rights}
-        
-        PRACTICAL IMPLICATIONS:
-        {legislation_analysis.practical_implications}
-        
-        Provide a complete advisory response covering:
-        1. Clear summary of their situation
-        2. Legal analysis combining lease terms and statutory rights
-        3. Practical recommendations prioritized by importance
-        4. Immediate actions they should take
-        5. Long-term strategic considerations
-        6. Potential risks and what to watch out for
-        
-        Be specific about costs, timescales, and realistic outcomes.
-        Indicate confidence level based on clarity of law and strength of position.
-        """
+        advice_prompt = prompt_loader.load("advisory", "personalized_advice",
+                                         query=query.question,
+                                         context=query.context or 'None',
+                                         urgency=query.urgency,
+                                         lease_analysis=lease_context.get('analysis', 'No lease documents available'),
+                                         legislation_analysis=legislation_analysis.analysis,
+                                         user_rights=legislation_analysis.user_rights,
+                                         practical_implications=legislation_analysis.practical_implications)
         
         advice = await self.run_agent(
             advice_prompt,
@@ -206,18 +152,9 @@ class AdvisoryAgent(BaseLeaseAgent):
         else:
             lease_info = await self.rag_service.search(query=question, limit=3)
         
-        quick_prompt = f"""
-        Provide concise advice for: {question}
-        
-        Relevant lease information: {lease_info}
-        
-        Give a brief but practical response covering:
-        - Key point from their lease (if relevant)
-        - Their main rights/options
-        - Recommended next step
-        
-        Keep it under 200 words.
-        """
+        quick_prompt = prompt_loader.load("advisory", "quick_advice",
+                                        question=question,
+                                        lease_info=lease_info)
         
         return await self.run_agent(quick_prompt)
     
@@ -238,25 +175,9 @@ class AdvisoryAgent(BaseLeaseAgent):
         # Get comprehensive analysis
         advisory_response = await self.process(query, context)
         
-        strength_prompt = f"""
-        Based on this analysis: {advisory_response.response}
-        
-        Evaluate the strength of the user's position for: {situation}
-        
-        Consider:
-        - Legal merits based on lease terms and statute
-        - Quality of evidence available
-        - Precedent and tribunal decisions
-        - Practical factors (costs, time, stress)
-        - Likelihood of success
-        
-        Provide:
-        1. Overall strength rating (1-10)
-        2. Key strengths in their position
-        3. Main weaknesses or risks
-        4. Critical evidence needed
-        5. Recommended approach (negotiate, formal complaint, tribunal, etc.)
-        """
+        strength_prompt = prompt_loader.load("advisory", "position_evaluation",
+                                           advisory_response=advisory_response.response,
+                                           situation=situation)
         
         evaluation = await self.run_agent(strength_prompt)
         
@@ -274,31 +195,9 @@ class AdvisoryAgent(BaseLeaseAgent):
     ) -> str:
         """Analyze costs and benefits of a proposed course of action."""
         
-        analysis_prompt = f"""
-        Analyze the costs and benefits of: {proposed_action}
-        
-        Context: {context_info}
-        
-        Consider:
-        COSTS:
-        - Financial (legal fees, tribunal fees, time off work)
-        - Time commitment and stress
-        - Risk of adverse costs if unsuccessful
-        - Damage to ongoing relationships
-        
-        BENEFITS:
-        - Potential financial savings/compensation
-        - Precedent value for future issues
-        - Peace of mind and resolution
-        - Improved living conditions
-        
-        ALTERNATIVES:
-        - Negotiation and compromise options
-        - Alternative dispute resolution
-        - Regulatory complaints
-        
-        Provide a balanced assessment with realistic estimates where possible.
-        """
+        analysis_prompt = prompt_loader.load("advisory", "cost_benefit_analysis",
+                                           proposed_action=proposed_action,
+                                           context_info=context_info)
         
         return await self.run_agent(analysis_prompt)
     

@@ -1,0 +1,24 @@
+[Your Name]
+[Your Address]
+[Date]
+
+[Recipient Name]
+[Recipient Address]
+
+Dear [Recipient],
+
+Re: {{ subject }}
+
+I am writing to formally request {{ request_details }}.
+
+{{ legal_basis }}
+
+{{ supporting_information }}
+
+Please provide the requested information by {{ deadline }}.
+
+I look forward to hearing from you.
+
+Yours sincerely,
+
+[Your Name]

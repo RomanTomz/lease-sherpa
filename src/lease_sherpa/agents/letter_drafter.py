@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from .base import BaseLeaseAgent
 from ..models import GeneratedLetter, LetterRequest, LetterType, UserQuery
 from ..services.template_service import TemplateService
+from ..utils.prompt_loader import prompt_loader
 
 
 class LetterDraftingContext(BaseModel):
@@ -30,39 +31,7 @@ class LetterDrafterAgent(BaseLeaseAgent):
         self.template_service = TemplateService()
     
     def _get_default_system_prompt(self) -> str:
-        return """
-        You are a specialist in drafting formal correspondence for UK housing matters, particularly leasehold and shared ownership issues.
-        
-        Your expertise includes:
-        - Formal complaint letters to housing associations and freeholders
-        - Requests for information under various regulations
-        - Pre-action protocol letters for disputes
-        - Staircasing and lease extension requests
-        - Service charge and ground rent queries
-        - Building safety and maintenance complaints
-        
-        Your letters should be:
-        1. Professional and appropriately formal in tone
-        2. Clear and concise while covering all key points
-        3. Legally accurate and referencing relevant legislation
-        4. Structured logically with clear outcomes requested
-        5. Compliant with relevant protocols and procedures
-        
-        Letter structure should typically include:
-        - Clear subject line and reference numbers
-        - Factual background summary
-        - Legal basis for the request/complaint
-        - Specific actions required
-        - Reasonable deadlines
-        - Consequences of non-compliance (where appropriate)
-        
-        Adapt tone based on:
-        - "Formal" - Standard business correspondence
-        - "Assertive" - Firm but not aggressive, for serious issues
-        - "Diplomatic" - Collaborative approach for ongoing relationships
-        
-        Always include appropriate caveats about seeking independent legal advice for complex matters.
-        """
+        return prompt_loader.load("letter_drafter", "system")
     
     def _setup_agent_tools(self) -> None:
         """Setup tools for letter drafting."""
@@ -126,40 +95,17 @@ class LetterDrafterAgent(BaseLeaseAgent):
         drafting_context = context.get('drafting_context', {})
         
         # Generate letter using agent
-        drafting_prompt = f"""
-        Draft a {request.letter_type.value} letter with the following requirements:
-        
-        RECIPIENT:
-        Name: {request.recipient_name}
-        Address: {request.recipient_address}
-        
-        SUBJECT: {request.subject}
-        
-        KEY POINTS TO COVER:
-        {chr(10).join(f"- {point}" for point in request.key_points)}
-        
-        SUPPORTING DOCUMENTS:
-        {chr(10).join(request.supporting_documents) if request.supporting_documents else "None specified"}
-        
-        TONE: {request.tone}
-        
-        DEADLINE: {request.deadline_requested.strftime('%d %B %Y') if request.deadline_requested else 'Reasonable time frame'}
-        
-        ADDITIONAL CONTEXT:
-        {drafting_context}
-        
-        BASE TEMPLATE:
-        {template}
-        
-        Create a complete, professional letter that:
-        1. Uses the appropriate formal structure
-        2. Clearly states the issues and required actions
-        3. References relevant legal rights where applicable
-        4. Sets appropriate expectations and deadlines
-        5. Maintains the requested tone throughout
-        
-        Include proper salutations and sign-off.
-        """
+        drafting_prompt = prompt_loader.load("letter_drafter", "draft_letter",
+                                           letter_type=request.letter_type.value,
+                                           recipient_name=request.recipient_name,
+                                           recipient_address=request.recipient_address,
+                                           subject=request.subject,
+                                           key_points=chr(10).join(f"- {point}" for point in request.key_points),
+                                           supporting_documents=chr(10).join(request.supporting_documents) if request.supporting_documents else "None specified",
+                                           tone=request.tone,
+                                           deadline=request.deadline_requested.strftime('%d %B %Y') if request.deadline_requested else 'Reasonable time frame',
+                                           drafting_context=drafting_context,
+                                           template=template)
         
         letter_content = await self.run_agent(drafting_prompt)
         
@@ -171,20 +117,10 @@ class LetterDrafterAgent(BaseLeaseAgent):
         
         if not validation.get('is_valid', True):
             # Re-draft with validation feedback
-            improvement_prompt = f"""
-            The following letter needs improvement based on validation feedback:
-            
-            ORIGINAL LETTER:
-            {letter_content}
-            
-            VALIDATION ISSUES:
-            {validation.get('issues', [])}
-            
-            SUGGESTIONS:
-            {validation.get('suggestions', [])}
-            
-            Please revise the letter to address these issues while maintaining the original requirements.
-            """
+            improvement_prompt = prompt_loader.load("letter_drafter", "improve_letter",
+                                                  letter_content=letter_content,
+                                                  validation_issues=validation.get('issues', []),
+                                                  validation_suggestions=validation.get('suggestions', []))
             
             letter_content = await self.run_agent(improvement_prompt)
         
@@ -359,23 +295,8 @@ class LetterDrafterAgent(BaseLeaseAgent):
     async def review_and_improve_letter(self, letter_content: str, feedback: str) -> str:
         """Review and improve an existing letter based on feedback."""
         
-        improvement_prompt = f"""
-        Review and improve the following letter based on the feedback provided:
-        
-        CURRENT LETTER:
-        {letter_content}
-        
-        FEEDBACK:
-        {feedback}
-        
-        Improve the letter by:
-        1. Addressing the specific feedback points
-        2. Maintaining professional tone and structure
-        3. Ensuring all key information is included
-        4. Checking for clarity and conciseness
-        5. Verifying appropriate legal references
-        
-        Provide the improved version.
-        """
+        improvement_prompt = prompt_loader.load("letter_drafter", "review_improve",
+                                              letter_content=letter_content,
+                                              feedback=feedback)
         
         return await self.run_agent(improvement_prompt)

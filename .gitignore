@@ -9,3 +9,8 @@ wheels/
 # Virtual environments
 .venv
 .vscode/
+.pytest_cache/
+
+# Environment files (ignore both .env and .env.example)
+.env
+.env.example
