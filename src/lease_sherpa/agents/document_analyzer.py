@@ -17,6 +17,7 @@ from ..models import (
 )
 from ..services.document_processor import DocumentProcessor
 from ..services.rag_service import RAGService
+from ..utils.prompt_loader import prompt_loader
 
 
 class DocumentAnalysisResult(BaseModel):
@@ -37,25 +38,7 @@ class DocumentAnalyzerAgent(BaseLeaseAgent):
         self.rag_service = RAGService()
     
     def _get_default_system_prompt(self) -> str:
-        return """
-        You are a specialist legal document analyzer focused on UK residential lease agreements and shared ownership contracts.
-        
-        Your expertise includes:
-        - Extracting key information from lease documents (property details, dates, financial obligations)
-        - Identifying important clauses related to repairs, service charges, ground rent, and restrictions
-        - Recognizing shared ownership specific terms (staircasing clauses, rent calculations, nominee provisions)
-        - Highlighting potential issues or unusual clauses that may need attention
-        - Understanding the structure and terminology of modern UK lease agreements
-        
-        When analyzing documents:
-        1. Extract structured data accurately (dates, amounts, percentages)
-        2. Identify and explain key legal concepts in plain English
-        3. Flag any unusual or potentially problematic clauses
-        4. Consider the practical implications for the leaseholder
-        5. Be thorough but prioritize the most important information
-        
-        Always be precise with financial figures and dates. If information is unclear or missing, state this explicitly.
-        """
+        return prompt_loader.load("document_analyzer", "system")
     
     def _setup_agent_tools(self) -> None:
         """Setup tools specific to document analysis."""
@@ -227,17 +210,8 @@ class DocumentAnalyzerAgent(BaseLeaseAgent):
         if not relevant_chunks:
             return "Document not found or not yet processed."
         
-        summary_prompt = f"""
-        Based on the following document chunks, provide a concise summary:
-        
-        {relevant_chunks}
-        
-        Include:
-        - Type of document and property
-        - Key financial obligations
-        - Important dates and terms
-        - Any notable clauses or restrictions
-        """
+        summary_prompt = prompt_loader.load("document_analyzer", "summary",
+                                          relevant_chunks=relevant_chunks)
         
         return await self.run_agent(summary_prompt)
     
@@ -255,19 +229,7 @@ class DocumentAnalyzerAgent(BaseLeaseAgent):
             )
             all_chunks.append((doc_id, chunks))
         
-        comparison_prompt = f"""
-        Compare the following lease documents and highlight key differences:
-        
-        {all_chunks}
-        
-        Focus on:
-        - Financial terms (rent, service charges, ground rent)
-        - Use restrictions and obligations
-        - Repair responsibilities
-        - Any unusual or concerning clauses
-        - Shared ownership terms (if applicable)
-        
-        Present findings in a clear, structured format.
-        """
+        comparison_prompt = prompt_loader.load("document_analyzer", "comparison",
+                                             document_chunks=all_chunks)
         
         return await self.run_agent(comparison_prompt)

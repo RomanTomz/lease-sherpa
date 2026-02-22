@@ -15,6 +15,7 @@ from ..models import (
     SharedOwnershipDetails
 )
 from ..services.valuation_service import ValuationService
+from ..utils.prompt_loader import prompt_loader
 
 
 class StaircasingScenario(BaseModel):
@@ -46,35 +47,7 @@ class StaircasingAdvisorAgent(BaseLeaseAgent):
         self.valuation_service = ValuationService()
     
     def _get_default_system_prompt(self) -> str:
-        return """
-        You are a specialist shared ownership advisor with expertise in staircasing strategies and calculations.
-        
-        Your knowledge includes:
-        - Shared ownership lease terms and staircasing provisions
-        - Property valuation methodologies and market factors  
-        - Financial planning and mortgage considerations for staircasing
-        - Tax implications of increasing ownership shares
-        - Strategic timing for staircasing transactions
-        - Costs associated with staircasing (valuation, legal, admin fees)
-        - Market conditions and their impact on staircasing decisions
-        
-        When providing staircasing advice:
-        1. Consider both financial and personal circumstances
-        2. Analyze multiple scenarios and their implications
-        3. Factor in market conditions and timing
-        4. Explain costs transparently and comprehensively
-        5. Consider mortgage affordability and lending criteria
-        6. Account for lease terms and any restrictions
-        7. Provide realistic timelines and planning steps
-        
-        Always remind users that:
-        - Property valuations can fluctuate significantly
-        - Mortgage affordability is subject to lender criteria
-        - Legal and professional advice should be sought for complex situations
-        - Market timing cannot be predicted with certainty
-        
-        Focus on practical, actionable advice while managing expectations appropriately.
-        """
+        return prompt_loader.load("staircasing_advisor", "system")
     
     def _setup_agent_tools(self) -> None:
         """Setup tools for staircasing calculations and advice."""
@@ -190,39 +163,20 @@ class StaircasingAdvisorAgent(BaseLeaseAgent):
     ) -> StaircasingAdvice:
         """Generate comprehensive staircasing advice."""
         
-        advice_prompt = f"""
-        Provide comprehensive staircasing advice based on:
-        
-        USER QUERY: {query.question}
-        
-        CURRENT SITUATION:
-        - Current share: {so_details.share_percentage}%
-        - Property value: £{so_details.property_value or 'Unknown'}
-        - Current monthly rent: £{so_details.monthly_rent or 'Unknown'}
-        - Staircasing allowed: {so_details.staircasing_allowed}
-        - Minimum staircasing: {so_details.minimum_staircasing_percentage}%
-        
-        PROPOSED STAIRCASING:
-        - Additional share: {calculation.additional_share}%
-        - New total share: {calculation.new_total_share}%
-        - Cost of additional share: £{calculation.cost_of_additional_share:,.2f}
-        - Total costs including fees: £{calculation.total_cost:,.2f}
-        - New monthly rent: £{calculation.new_monthly_rent:,.2f}
-        - Monthly savings: £{calculation.monthly_savings:,.2f}
-        
-        ADDITIONAL CONTEXT:
-        {context}
-        
-        Provide advice covering:
-        1. Is this a good financial move in their circumstances?
-        2. Key considerations and potential risks
-        3. Alternative staircasing percentages to consider
-        4. Timeline and process overview
-        5. Documents and preparations needed
-        6. Market timing considerations
-        
-        Be realistic about costs, timescales, and potential challenges.
-        """
+        advice_prompt = prompt_loader.load("staircasing_advisor", "advice_generation",
+                                         query=query.question,
+                                         current_share=so_details.share_percentage,
+                                         property_value=so_details.property_value or 'Unknown',
+                                         monthly_rent=so_details.monthly_rent or 'Unknown',
+                                         staircasing_allowed=so_details.staircasing_allowed,
+                                         minimum_staircasing_percentage=so_details.minimum_staircasing_percentage,
+                                         additional_share=calculation.additional_share,
+                                         new_total_share=calculation.new_total_share,
+                                         cost_of_additional_share=f"{calculation.cost_of_additional_share:,.2f}",
+                                         total_cost=f"{calculation.total_cost:,.2f}",
+                                         new_monthly_rent=f"{calculation.new_monthly_rent:,.2f}",
+                                         monthly_savings=f"{calculation.monthly_savings:,.2f}",
+                                         context=context)
         
         advice_content = await self.run_agent(advice_prompt)
         
@@ -268,24 +222,10 @@ class StaircasingAdvisorAgent(BaseLeaseAgent):
             scenario_analyses.append(scenario_analysis) 
         
         # Generate overall strategy
-        strategy_prompt = f"""
-        Based on multiple staircasing scenarios analyzed:
-        
-        {scenario_analyses}
-        
-        Current situation: {so_details.share_percentage}% ownership
-        Property value: £{so_details.property_value or 'TBD'}
-        
-        Provide comprehensive staircasing strategy covering:
-        1. Recommended approach and timing
-        2. Best scenario(s) and why
-        3. Market timing considerations
-        4. Financial planning requirements
-        5. Risk mitigation strategies
-        6. Alternative approaches if staircasing isn't suitable
-        
-        Consider both financial optimization and practical circumstances.
-        """
+        strategy_prompt = prompt_loader.load("staircasing_advisor", "strategy_generation",
+                                           scenario_analyses=scenario_analyses,
+                                           current_share=so_details.share_percentage,
+                                           property_value=so_details.property_value or 'TBD')
         
         overall_recommendation = await self.run_agent(strategy_prompt)
         
@@ -307,28 +247,12 @@ class StaircasingAdvisorAgent(BaseLeaseAgent):
     ) -> StaircasingScenario:
         """Analyze a specific staircasing scenario."""
         
-        analysis_prompt = f"""
-        Analyze this staircasing scenario:
-        
-        Scenario: {scenario_name}
-        Current share: {calculation.current_share}%
-        Additional share: {calculation.additional_share}%
-        Total cost: £{calculation.total_cost:,.2f}
-        Monthly savings: £{calculation.monthly_savings:,.2f}
-        
-        Identify:
-        1. Key advantages (pros) of this scenario
-        2. Disadvantages or concerns (cons)
-        3. Suitability score (0-1) based on financial merit
-        4. Whether this should be recommended
-        
-        Consider:
-        - Return on investment
-        - Cash flow impact
-        - Risk factors
-        - Market conditions
-        - Personal circumstances flexibility
-        """
+        analysis_prompt = prompt_loader.load("staircasing_advisor", "scenario_analysis",
+                                           scenario_name=scenario_name,
+                                           current_share=calculation.current_share,
+                                           additional_share=calculation.additional_share,
+                                           total_cost=f"{calculation.total_cost:,.2f}",
+                                           monthly_savings=f"{calculation.monthly_savings:,.2f}")
         
         analysis = await self.run_agent(analysis_prompt)
         
@@ -348,26 +272,11 @@ class StaircasingAdvisorAgent(BaseLeaseAgent):
     ) -> Dict[str, Any]:
         """Assess readiness for staircasing."""
         
-        readiness_prompt = f"""
-        Assess readiness for staircasing based on:
-        
-        FINANCIAL INFORMATION:
-        {financial_info}
-        
-        SHARED OWNERSHIP DETAILS:
-        - Current share: {so_details.share_percentage}%
-        - Property value: £{so_details.property_value or 'TBD'}
-        - Monthly rent: £{so_details.monthly_rent or 'TBD'}
-        
-        Assess:
-        1. Financial readiness (income, savings, debt levels)
-        2. Mortgage prospects and affordability
-        3. Optimal timing considerations
-        4. Preparation steps needed
-        5. Overall readiness score (1-10)
-        
-        Provide practical recommendations for improving readiness if needed.
-        """
+        readiness_prompt = prompt_loader.load("staircasing_advisor", "readiness_check",
+                                            financial_info=financial_info,
+                                            current_share=so_details.share_percentage,
+                                            property_value=so_details.property_value or 'TBD',
+                                            monthly_rent=so_details.monthly_rent or 'TBD')
         
         assessment = await self.run_agent(readiness_prompt)
         
