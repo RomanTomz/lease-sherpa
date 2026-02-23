@@ -1,0 +1,3 @@
+OCR/text extraction failed.
+Source: data/test_docs/lease/lease-scan.pdf
+Error: No text could be extracted from the PDF. The file may be scanned/image-based and OCR is not enabled/configured. Enable OCR or provide a text-based PDF.
