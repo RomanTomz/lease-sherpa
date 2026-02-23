@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional
 from pydantic import BaseModel
 
 from .base import BaseLeaseAgent
-from ..models import LegislationReference, UserQuery
+from ..models import LegalCitation, LegislationReference, UserQuery
 from ..services.legislation_service import LegislationService
 from ..utils.prompt_loader import prompt_loader
 
@@ -35,9 +35,13 @@ class LegislationAnalysis(BaseModel):
 class LegislationResearcherAgent(BaseLeaseAgent):
     """Agent responsible for researching current housing legislation."""
     
-    def __init__(self, model_name: Optional[str] = None):
+    def __init__(
+        self,
+        model_name: Optional[str] = None,
+        legislation_service: Optional[LegislationService] = None,
+    ):
         super().__init__(model_name)
-        self.legislation_service = LegislationService()
+        self.legislation_service = legislation_service or LegislationService()
     
     def _get_default_system_prompt(self) -> str:
         return prompt_loader.load("legislation_researcher", "system")
@@ -203,3 +207,23 @@ class LegislationResearcherAgent(BaseLeaseAgent):
                                           urgent_search_legislation=self._format_legislation_references(urgent_search))
         
         return await self.run_agent(urgent_prompt)
+
+    async def research_with_citations(self, question: str) -> Dict[str, Any]:
+        """Return citation-ready legislation findings for advisory flows."""
+        result = await self.search_legislation_comprehensive(question)
+        citations = [
+            LegalCitation(
+                source_type="legislation",
+                title=ref.title,
+                section=ref.section,
+                url=ref.url or "https://www.legislation.gov.uk/",
+                relevance_score=ref.relevance_score,
+            )
+            for ref in result.references
+            if ref.url
+        ]
+        return {
+            "summary": result.summary,
+            "confidence": result.search_confidence,
+            "citations": citations,
+        }

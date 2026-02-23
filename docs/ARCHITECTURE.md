@@ -2,6 +2,15 @@
 
 This document describes the enhanced technical architecture of Lease Sherpa, an advanced agentic AI system for UK housing advisory services with comprehensive case management, citation tracking, and trust validation.
 
+## Implementation Status (Current Repository)
+
+The architecture below includes both implemented components and planned extensions.
+In the current codebase:
+- Implemented: `DocumentAnalyzerAgent`, `LegislationResearcherAgent`, `AdvisoryAgent`, `LetterDrafterAgent`, `StaircasingAdvisorAgent`, `RAGService`, `DocumentProcessor`, `LegislationService`, `TemplateService`, `ValuationService`, and in-memory case tracking in the orchestrator.
+- Planned/not yet implemented as standalone services: dedicated `CaseService`, `CitationService`, and `CaseManagerAgent`.
+
+For production trustworthiness, keep `ALLOW_MOCK_LEGISLATION_DATA=false` so only live-retrieved legal sources are used.
+
 ## Enhanced System Overview
 
 Lease Sherpa uses a multi-agent architecture built on Pydantic AI with dependency injection, where specialized agents collaborate through a shared services layer to provide comprehensive housing advice with proper legal citations and complete case lifecycle management.

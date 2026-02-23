@@ -12,7 +12,7 @@ An intelligent agentic AI system for UK leasehold and shared ownership advisory 
 - 🔍 **RAG System**: Advanced document search and retrieval with ChromaDB and OpenAI embeddings
 - 📁 **Case Management**: Complete case lifecycle tracking from initial assessment to resolution
 - 🎯 **Citation System**: Proper legal citations with sources, URLs, and relevance scoring
-- 🔒 **Trust & Validation**: Confidence levels, domain-specific trust tests, and reliability metrics
+- 🔒 **Trust & Validation**: Confidence levels, domain-specific trust tests, and explicit source/mode controls
 
 ## Architecture
 
@@ -23,7 +23,7 @@ Lease Sherpa uses [Pydantic AI](https://github.com/pydantic/pydantic-ai) as the 
 - **AdvisoryAgent**: Provides personalized advice with confidence scoring and trust validation
 - **LetterDrafterAgent**: Drafts formal letters using templates with legal precedent integration
 - **StaircasingAdvisorAgent**: Specialized shared ownership guidance with financial modeling
-- **CaseManagerAgent**: Manages complete case lifecycle from intake to resolution tracking
+- **Case tracking in orchestrator**: Lightweight in-memory case lifecycle tracking for intake and status updates
 
 ## Installation
 
@@ -68,6 +68,9 @@ VECTOR_DB_PATH=./data/vector_db
 EMBEDDING_MODEL=text-embedding-3-small  # OpenAI embedding model
 CHUNK_SIZE=1000
 CHUNK_OVERLAP=200
+OCR_ENABLED=false                 # Enable OCR fallback for scanned PDFs
+OCR_LANGUAGE=eng                 # OCR language (Tesseract language code)
+ALLOW_MOCK_LEGISLATION_DATA=false # Keep false in production for trustworthy legal sourcing
 
 # Case Management
 CASE_STORAGE_PATH=./data/cases      # Case data storage
@@ -390,6 +393,8 @@ notice = await orchestrator.draft_lease_extension_notice(
 ```bash
 # Comprehensive test suite
 uv run pytest
+# or local python invocation
+PYTHONPATH=src pytest
 
 # Test with coverage analysis
 uv run pytest --cov=lease_sherpa --cov-report=html
@@ -458,6 +463,8 @@ Lease Sherpa provides AI-generated information and guidance for educational purp
 - ✅ **Review case management data** for accuracy and completeness
 
 **Confidence & Trust**: The system provides confidence levels and trust scores for all advice. Lower confidence recommendations should be independently verified. High-stakes decisions should always involve qualified professionals.
+
+**Data-source integrity**: By default, mock legislation datasets are disabled. If enabled for demos/testing, outputs should be treated as non-authoritative.
 
 **Data Privacy**: Case data and evidence files are stored locally. No personal information is transmitted to external services without explicit consent.
 
