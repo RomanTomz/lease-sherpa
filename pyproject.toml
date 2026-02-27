@@ -36,6 +36,8 @@ dependencies = [
 ocr = [
     "pytesseract>=0.3.10",
     "pdf2image>=1.17.0",
+    "PyMuPDF>=1.23.0",
+    "Pillow>=10.0.0",
 ]
 
 dev = [
