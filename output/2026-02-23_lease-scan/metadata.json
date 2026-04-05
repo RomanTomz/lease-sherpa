@@ -1,0 +1,12 @@
+{
+  "extraction_date": "2026-02-23T17:05:11.149427",
+  "source_pdf": "data/test_docs/lease/lease-scan.pdf",
+  "total_pages": 46,
+  "total_characters": 112540,
+  "total_words": 18562,
+  "average_chars_per_page": 2446.521739130435,
+  "average_words_per_page": 403.5217391304348,
+  "ocr_confidence_avg": 0.9453744864392436,
+  "ocr_confidence_min": 0.8780662983425414,
+  "ocr_confidence_max": 0.9574074074074075
+}

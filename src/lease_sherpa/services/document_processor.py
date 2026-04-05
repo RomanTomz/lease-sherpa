@@ -22,14 +22,37 @@ from ..models import (
     SharedOwnershipDetails,
     TenureType
 )
+from ..ocr_extractor import (
+    PDFProcessor,
+    TesseractOCR,
+    OCRStrategy,
+)
 
 
 class DocumentProcessor:
     """Service for processing various document types and extracting structured information."""
     
-    def __init__(self):
+    def __init__(self, ocr_strategy: Optional[OCRStrategy] = None):
         self.supported_extensions = {'.pdf', '.docx', '.doc', '.txt'}
+        # Use provided OCR strategy or default to Tesseract if OCR is enabled
+        if ocr_strategy:
+            self.ocr_strategy = ocr_strategy
+        elif settings.ocr_enabled:
+            try:
+                self.ocr_strategy = TesseractOCR(lang=settings.ocr_language)
+                logger.info(f"Initialized Tesseract OCR with language: {settings.ocr_language}")
+            except Exception as e:
+                logger.warning(f"Failed to initialize Tesseract OCR: {e}. OCR fallback disabled.")
+                self.ocr_strategy = None
+        else:
+            self.ocr_strategy = None
+        
         logger.info("DocumentProcessor initialized")
+    
+    def set_ocr_strategy(self, ocr_strategy: OCRStrategy) -> None:
+        """Set a different OCR strategy at runtime."""
+        self.ocr_strategy = ocr_strategy
+        logger.info(f"OCR strategy changed to: {ocr_strategy.name}")
     
     async def extract_text(self, file_path: str) -> str:
         """Extract text content from various document formats."""
@@ -91,32 +114,48 @@ class DocumentProcessor:
     
 
     async def _extract_pdf_text_with_ocr(self, file_path: str) -> str:
-        """Attempt OCR extraction for image-based PDFs when explicitly enabled."""
-        if not settings.ocr_enabled:
+        """Extract text from image-based PDFs using multi-strategy OCR.
+        
+        Uses the configured OCR strategy (default: Tesseract) to extract text from
+        scanned PDFs. Falls back gracefully if OCR is not available.
+        """
+        if not self.ocr_strategy:
+            logger.warning("OCR strategy not configured. Skipping OCR extraction.")
             return ""
 
         try:
-            import pytesseract
-            from pdf2image import convert_from_path
-        except Exception:
-            logger.warning(
-                "OCR is enabled but optional OCR dependencies are missing "
-                "(pytesseract and pdf2image)."
+            logger.info(f"Attempting OCR extraction using {self.ocr_strategy.name}")
+            
+            # Use the new PDFProcessor for clean PDF to OCR conversion
+            ocr_results = PDFProcessor.extract_text_from_pdf(
+                file_path,
+                self.ocr_strategy,
+                dpi=300  # High DPI for better OCR accuracy
             )
-            return ""
-
-        text_content = []
-        try:
-            images = convert_from_path(file_path)
-            for page_num, image in enumerate(images, start=1):
-                page_text = pytesseract.image_to_string(image, lang=settings.ocr_language).strip()
-                if page_text:
-                    text_content.append(f"--- OCR Page {page_num} ---\n{page_text}")
+            
+            if not ocr_results:
+                logger.warning("OCR produced no results")
+                return ""
+            
+            # Combine results from all pages
+            text_content = []
+            for result in ocr_results:
+                page_num = result.metadata.get("page_num", "?") if result.metadata else "?"
+                if result.text.strip():
+                    text_content.append(f"--- OCR Page {page_num} (Confidence: {result.confidence:.1%}) ---\n{result.text}")
+            
+            combined_text = "\n\n".join(text_content)
+            
+            if combined_text.strip():
+                logger.info(f"OCR extraction successful: {len(combined_text)} characters extracted")
+                return combined_text
+            else:
+                logger.warning("OCR extraction produced empty results")
+                return ""
+                
         except Exception as exc:
-            logger.warning(f"OCR extraction failed: {exc}")
+            logger.error(f"OCR extraction failed with {self.ocr_strategy.name}: {exc}")
             return ""
-
-        return "\n\n".join(text_content)
 
     async def _extract_from_docx(self, file_path: str) -> str:
         """Extract text from DOCX files."""

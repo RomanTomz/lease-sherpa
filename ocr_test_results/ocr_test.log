@@ -1,0 +1,47 @@
+2026-02-23 16:27:56.321 | INFO     | __main__:main:269 - Starting OCR testing with PDF: /Users/tdimarc/Documents/projects/personal/lease-sherpa/data/test_docs/lease/lease-scan.pdf
+2026-02-23 16:27:56.321 | INFO     | __main__:main:270 - Output directory: ocr_test_results
+2026-02-23 16:27:56.321 | INFO     | __main__:main:307 - Running basic OCR extraction
+2026-02-23 16:27:56.321 | INFO     | __main__:test_strategy:124 - Testing strategy: Tesseract
+2026-02-23 16:29:49.841 | INFO     | __main__:main:269 - Starting OCR testing with PDF: data/test_docs/lease/lease-scan.pdf
+2026-02-23 16:29:49.841 | INFO     | __main__:main:270 - Output directory: ocr_test_results
+2026-02-23 16:29:49.841 | INFO     | __main__:main:307 - Running basic OCR extraction
+2026-02-23 16:29:49.841 | INFO     | __main__:test_strategy:124 - Testing strategy: Tesseract
+2026-02-23 16:31:25.438 | ERROR    | __main__:test_strategy:145 - Strategy Tesseract failed: Tesseract OCR failed: (-2, '')
+2026-02-23 16:31:51.100 | INFO     | __main__:main:271 - Starting OCR testing with PDF: /Users/tdimarc/Documents/projects/personal/lease-sherpa/data/test_docs/lease/lease-scan.pdf
+2026-02-23 16:31:51.100 | INFO     | __main__:main:272 - Output directory: ocr_test_results
+2026-02-23 16:31:51.101 | INFO     | __main__:main:309 - Running basic OCR extraction
+2026-02-23 16:31:51.101 | INFO     | __main__:test_strategy:124 - Testing strategy: Tesseract
+2026-02-23 16:32:05.598 | ERROR    | __main__:test_strategy:145 - Strategy Tesseract failed: Tesseract OCR failed: (-2, 'Estimating resolution as 388')
+2026-02-23 16:33:00.101 | INFO     | __main__:main:275 - Starting OCR testing with PDF: data/test_docs/lease/lease-scan.pdf
+2026-02-23 16:33:00.101 | INFO     | __main__:main:276 - Output directory: ocr_test_results
+2026-02-23 16:33:00.101 | INFO     | __main__:main:313 - Running basic OCR extraction
+2026-02-23 16:33:00.101 | INFO     | __main__:test_strategy:124 - Testing strategy: Tesseract
+2026-02-23 16:35:17.233 | ERROR    | __main__:test_strategy:146 - Strategy Tesseract failed: Tesseract OCR failed: (-2, '')
+2026-02-23 16:36:21.139 | INFO     | __main__:main:324 - Testing complete
+2026-02-23 16:37:42.251 | INFO     | __main__:main:222 - Starting OCR testing with PDF: data/test_docs/lease/lease-scan.pdf
+2026-02-23 16:37:42.252 | INFO     | __main__:main:223 - Output directory: ocr_test_results
+2026-02-23 16:37:42.252 | INFO     | __main__:main:261 - Running basic OCR extraction
+2026-02-23 16:37:42.252 | INFO     | __main__:test_strategy:58 - Testing strategy: Tesseract
+2026-02-23 16:40:13.516 | INFO     | __main__:main:222 - Starting OCR testing with PDF: data/test_docs/lease/lease-scan.pdf
+2026-02-23 16:40:13.516 | INFO     | __main__:main:223 - Output directory: ocr_test_results
+2026-02-23 16:40:13.517 | INFO     | __main__:main:261 - Running basic OCR extraction
+2026-02-23 16:40:13.517 | INFO     | __main__:test_strategy:58 - Testing strategy: Tesseract
+2026-02-23 16:43:23.517 | INFO     | __main__:main:246 - Starting OCR testing with PDF: data/test_docs/lease/lease-scan.pdf
+2026-02-23 16:43:23.518 | INFO     | __main__:main:247 - Output directory: ocr_test_results
+2026-02-23 16:43:23.518 | INFO     | __main__:main:293 - Running basic OCR extraction
+2026-02-23 16:43:23.518 | INFO     | __main__:test_strategy:59 - Testing strategy: Tesseract
+2026-02-23 16:47:14.628 | INFO     | __main__:main:264 - Starting OCR testing with PDF: data/test_docs/lease/lease-scan.pdf
+2026-02-23 16:47:14.629 | INFO     | __main__:main:265 - Output directory: ocr_test_results
+2026-02-23 16:47:14.629 | INFO     | __main__:main:311 - Running basic OCR extraction
+2026-02-23 16:47:14.629 | INFO     | __main__:test_strategy:62 - Testing strategy: Tesseract
+2026-02-23 16:47:30.365 | INFO     | __main__:main:332 - Testing complete
+2026-02-23 16:57:27.155 | INFO     | __main__:main:287 - Starting OCR testing with PDF: data/test_docs/lease/lease-scan.pdf
+2026-02-23 16:57:27.156 | INFO     | __main__:main:288 - Output directory: ocr_test_results
+2026-02-23 16:57:27.156 | INFO     | __main__:main:334 - Running basic OCR extraction
+2026-02-23 16:57:27.156 | INFO     | __main__:test_strategy:83 - Testing strategy: Tesseract
+2026-02-23 16:57:44.492 | INFO     | __main__:main:370 - Testing complete
+2026-02-23 16:59:42.606 | INFO     | __main__:main:297 - Starting OCR testing with PDF: data/test_docs/lease/lease-scan.pdf
+2026-02-23 16:59:42.607 | INFO     | __main__:main:298 - Output directory: ocr_test_results
+2026-02-23 16:59:42.607 | INFO     | __main__:main:344 - Running basic OCR extraction
+2026-02-23 16:59:42.607 | INFO     | __main__:test_strategy:83 - Testing strategy: Tesseract
+2026-02-23 17:00:00.889 | INFO     | __main__:main:382 - Testing complete
