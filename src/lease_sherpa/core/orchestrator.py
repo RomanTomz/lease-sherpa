@@ -3,7 +3,7 @@ Main orchestrator for coordinating Lease Sherpa agents and services.
 """
 
 import asyncio
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Union
 
 from loguru import logger
@@ -369,7 +369,7 @@ class LeaseAdvisorOrchestrator:
         from ..models import CaseStatus
         if case_id in self.active_cases:
             self.active_cases[case_id].status = CaseStatus(new_status)
-            self.active_cases[case_id].updated_at = datetime.now()
+            self.active_cases[case_id].updated_at = datetime.now(timezone.utc)
             return True
         return False
 

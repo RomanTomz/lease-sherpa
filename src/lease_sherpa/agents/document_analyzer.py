@@ -39,8 +39,12 @@ class DocumentAnalyzerAgent(BaseLeaseAgent):
         rag_service: Optional[RAGService] = None,
     ):
         super().__init__(model_name)
-        self.document_processor = document_processor or DocumentProcessor()
-        self.rag_service = rag_service or RAGService()
+        if document_processor is None:
+            raise ValueError("DocumentAnalyzerAgent requires a DocumentProcessor — pass one via DI")
+        if rag_service is None:
+            raise ValueError("DocumentAnalyzerAgent requires a RAGService — pass one via DI")
+        self.document_processor = document_processor
+        self.rag_service = rag_service
     
     def _get_default_system_prompt(self) -> str:
         return prompt_loader.load("document_analyzer", "system")

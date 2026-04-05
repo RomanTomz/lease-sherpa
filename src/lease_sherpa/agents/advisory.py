@@ -36,9 +36,15 @@ class AdvisoryAgent(BaseLeaseAgent):
         rag_service: Optional[RAGService] = None,
     ):
         super().__init__(model_name)
-        self.document_analyzer = document_analyzer or DocumentAnalyzerAgent()
-        self.legislation_researcher = legislation_researcher or LegislationResearcherAgent()
-        self.rag_service = rag_service or RAGService()
+        if document_analyzer is None:
+            raise ValueError("AdvisoryAgent requires a DocumentAnalyzerAgent — pass one via DI")
+        if legislation_researcher is None:
+            raise ValueError("AdvisoryAgent requires a LegislationResearcherAgent — pass one via DI")
+        if rag_service is None:
+            raise ValueError("AdvisoryAgent requires a RAGService — pass one via DI")
+        self.document_analyzer = document_analyzer
+        self.legislation_researcher = legislation_researcher
+        self.rag_service = rag_service
     
     def _get_default_system_prompt(self) -> str:
         return prompt_loader.load("advisory", "system")

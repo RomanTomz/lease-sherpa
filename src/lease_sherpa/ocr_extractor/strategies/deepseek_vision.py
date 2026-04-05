@@ -20,6 +20,7 @@ class DeepSeekVisionOCR(OCRStrategy):
         api_key: Optional[str] = None,
         model: str = "deepseek-vision",
         base_url: str = "https://api.deepseek.com/v1",
+        consent_to_external_transmission: bool = False,
     ):
         """
         Initialize DeepSeek Vision OCR.
@@ -28,7 +29,18 @@ class DeepSeekVisionOCR(OCRStrategy):
             api_key: DeepSeek API key (defaults to DEEPSEEK_API_KEY env var)
             model: Model name to use
             base_url: Base URL for DeepSeek API
+            consent_to_external_transmission: Must be explicitly set to True.
+                Document images (which may contain personal data from lease agreements)
+                are base64-encoded and transmitted to api.deepseek.com for processing.
+                Only enable this after obtaining explicit user consent.
         """
+        if not consent_to_external_transmission:
+            raise ValueError(
+                "DeepSeekVisionOCR transmits document images to api.deepseek.com. "
+                "Set consent_to_external_transmission=True only after obtaining "
+                "explicit user consent for this data transfer."
+            )
+
         self.api_key = api_key or os.getenv("DEEPSEEK_API_KEY")
         if not self.api_key:
             raise ValueError(
