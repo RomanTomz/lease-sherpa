@@ -2,7 +2,7 @@
 Letter Drafter Agent for generating formal correspondence to housing associations and other parties.
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel
@@ -153,7 +153,7 @@ class LetterDrafterAgent(BaseLeaseAgent):
             ],
             supporting_documents=supporting_evidence or [],
             tone=tone,
-            deadline_requested=date.today().replace(day=date.today().day + 14)  # 2 weeks
+            deadline_requested=date.today() + timedelta(days=14)
         )
         
         query = UserQuery(
@@ -223,7 +223,7 @@ class LetterDrafterAgent(BaseLeaseAgent):
     ) -> GeneratedLetter:
         """Draft a formal information request letter."""
         
-        deadline = date.today().replace(day=date.today().day + deadline_days)
+        deadline = date.today() + timedelta(days=deadline_days)
         
         letter_request = LetterRequest(
             letter_type=LetterType.FORMAL_REQUEST,

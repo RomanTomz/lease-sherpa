@@ -370,8 +370,22 @@ class DocumentProcessor:
     
     def _extract_lease_end_date(self, text: str) -> Optional[date]:
         """Extract lease end date from text."""
-        # Similar to start date but look for "expiry", "end", "determination"
-        # Implementation similar to _extract_lease_start_date
+        import re
+
+        date_pattern = r'(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})'
+        keywords = ['expiry', 'expires', 'end', 'determination', 'termination']
+
+        for keyword in keywords:
+            keyword_pos = text.lower().find(keyword)
+            if keyword_pos != -1:
+                search_text = text[max(0, keyword_pos - 50):keyword_pos + 100]
+                for match in re.finditer(date_pattern, search_text):
+                    try:
+                        day, month, year = match.groups()
+                        return date(int(year), int(month), int(day))
+                    except ValueError:
+                        continue
+
         return None
     
     def _extract_ground_rent(self, text: str) -> Optional[Decimal]:
@@ -398,7 +412,21 @@ class DocumentProcessor:
     
     def _extract_service_charge(self, text: str) -> Optional[Decimal]:
         """Extract service charge amount from text."""
-        # Similar to ground rent extraction
+        import re
+
+        patterns = [
+            r'service charge.*?£(\d+(?:,\d{3})*(?:\.\d{2})?)',
+            r'£(\d+(?:,\d{3})*(?:\.\d{2})?).*?service charge',
+            r'maintenance charge.*?£(\d+(?:,\d{3})*(?:\.\d{2})?)',
+        ]
+
+        for pattern in patterns:
+            for match in re.finditer(pattern, text, re.IGNORECASE):
+                try:
+                    return Decimal(match.group(1).replace(',', ''))
+                except Exception:
+                    continue
+
         return None
     
     def _extract_share_percentage(self, text: str) -> Optional[Decimal]:
@@ -425,12 +453,38 @@ class DocumentProcessor:
     
     def _extract_property_value(self, text: str) -> Optional[Decimal]:
         """Extract property value from text."""
-        # Look for valuation figures
+        import re
+
+        patterns = [
+            r'(?:market value|open market value|property value|valuation|valued at).*?£(\d+(?:,\d{3})*(?:\.\d{2})?)',
+            r'£(\d+(?:,\d{3})*(?:\.\d{2})?).*?(?:market value|open market value|valuation)',
+        ]
+
+        for pattern in patterns:
+            for match in re.finditer(pattern, text, re.IGNORECASE):
+                try:
+                    return Decimal(match.group(1).replace(',', ''))
+                except Exception:
+                    continue
+
         return None
     
     def _extract_monthly_rent(self, text: str) -> Optional[Decimal]:
         """Extract monthly rent amount from text."""
-        # Look for monthly rent figures
+        import re
+
+        patterns = [
+            r'(?:monthly rent|rent per month|per month).*?£(\d+(?:,\d{3})*(?:\.\d{2})?)',
+            r'£(\d+(?:,\d{3})*(?:\.\d{2})?).*?(?:per month|monthly rent|pcm)',
+        ]
+
+        for pattern in patterns:
+            for match in re.finditer(pattern, text, re.IGNORECASE):
+                try:
+                    return Decimal(match.group(1).replace(',', ''))
+                except Exception:
+                    continue
+
         return None
     
     def _check_staircasing_allowed(self, text: str) -> bool:
@@ -447,7 +501,21 @@ class DocumentProcessor:
     
     def _extract_min_staircasing(self, text: str) -> Optional[Decimal]:
         """Extract minimum staircasing percentage."""
-        # Look for minimum staircasing requirements
+        import re
+
+        patterns = [
+            r'minimum.*?staircas(?:ing|e).*?(\d+(?:\.\d+)?)%',
+            r'staircas(?:ing|e).*?minimum.*?(\d+(?:\.\d+)?)%',
+            r'(\d+(?:\.\d+)?)%.*?minimum.*?staircas',
+        ]
+
+        for pattern in patterns:
+            for match in re.finditer(pattern, text, re.IGNORECASE):
+                try:
+                    return Decimal(match.group(1))
+                except Exception:
+                    continue
+
         return None
     
     def _split_into_sections(self, text: str) -> List[str]:

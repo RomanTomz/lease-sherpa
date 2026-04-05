@@ -2,6 +2,7 @@
 Valuation service for property valuations and staircasing calculations.
 """
 
+from datetime import date
 from decimal import Decimal
 from typing import Any, Dict, List, Optional
 
@@ -105,49 +106,38 @@ class ValuationService:
         multiplier = regional_multipliers.get(postcode_area, regional_multipliers['default'])
         
         estimated_value = int(base_price * multiplier)
-        
-        # Add some variance (+/- 10%)
-        import random
-        variance = random.uniform(0.9, 1.1)
-        estimated_value = int(estimated_value * variance)
-        
+
         # Calculate confidence based on data availability (mock)
         confidence = 'medium'
         if postcode_area in ['SW', 'SE', 'W', 'NW']:
             confidence = 'high'  # More data available for London
         elif postcode_area == 'default':
             confidence = 'low'   # Less data for unknown areas
-        
+
         return {
             'value': estimated_value,
             'confidence': confidence,
             'trend': 'stable',  # Would analyze actual market trends
             'comparables': self._generate_mock_comparables(estimated_value),
-            'date': '2024-01-15'  # Would be current date
+            'date': date.today().isoformat()
         }
     
     def _generate_mock_comparables(self, estimated_value: int) -> List[Dict[str, Any]]:
         """Generate mock comparable sales data."""
-        
+        # Fixed offsets so estimates are deterministic and reproducible
+        offsets = [(-0.05, 45, 0.90), (0.03, 90, 0.85), (-0.08, 120, 0.80)]
+
         comparables = []
-        base_value = estimated_value
-        
-        for i in range(3):
-            # Generate comparable properties within +/- 15% of estimate
-            import random
-            comparable_value = int(base_value * random.uniform(0.85, 1.15))
-            days_ago = random.randint(30, 180)
-            
-            comparable = {
-                'address': f"Similar Property {i+1}",
+        for i, (price_offset, days_ago, similarity) in enumerate(offsets):
+            comparable_value = int(estimated_value * (1 + price_offset))
+            comparables.append({
+                'address': f"Similar Property {i + 1}",
                 'sale_price': comparable_value,
-                'sale_date': f"2023-{random.randint(6, 12):02d}-{random.randint(1, 28):02d}",
                 'days_ago': days_ago,
-                'similarity_score': random.uniform(0.7, 0.95)
-            }
-            
-            comparables.append(comparable)
-        
+                'similarity_score': similarity,
+                'note': 'Indicative estimate only — not based on live market data'
+            })
+
         return comparables
     
     async def calculate_staircasing_costs(
