@@ -168,7 +168,11 @@ class LeaseAdvisorOrchestrator:
         logger.info(f"Drafting {letter_request.letter_type} letter")
         
         try:
-            result = await self.letter_drafter.draft_letter(letter_request)
+            query = UserQuery(
+                query_type=QueryType.LETTER_DRAFT,
+                question=f"Draft {letter_request.letter_type.value} letter"
+            )
+            result = await self.letter_drafter.process(query, {'letter_request': letter_request})
             logger.info(f"Letter drafted successfully")
             return result
             
