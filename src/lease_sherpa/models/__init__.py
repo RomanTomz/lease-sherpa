@@ -2,7 +2,7 @@
 Pydantic models for Lease Sherpa application.
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from enum import Enum
 from typing import Any, Dict, List, Optional, Literal
@@ -123,7 +123,7 @@ class AdvisoryResponse(BaseModel):
     legislation_references: List[LegislationReference] = Field(default_factory=list)
     recommended_actions: List[str] = Field(default_factory=list)
     next_steps: List[str] = Field(default_factory=list)
-    created_at: datetime = Field(default_factory=datetime.now)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 # Letter Generation Models
@@ -155,7 +155,7 @@ class GeneratedLetter(BaseModel):
     request: LetterRequest
     content: str
     template_used: str
-    generated_at: datetime = Field(default_factory=datetime.now)
+    generated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     review_required: bool = True
 
 
@@ -204,7 +204,7 @@ class StaircasingAdvice(BaseModel):
     timeline_estimate: str
     required_documents: List[str] = Field(default_factory=list)
     potential_risks: List[str] = Field(default_factory=list)
-    created_at: datetime = Field(default_factory=datetime.now)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 # Enhanced Citation Models
@@ -215,7 +215,7 @@ class LegalCitation(BaseModel):
     title: str
     section: Optional[str] = None
     url: str
-    date_accessed: datetime = Field(default_factory=datetime.now)
+    date_accessed: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     relevance_score: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     quoted_text: Optional[str] = None
     
@@ -256,19 +256,19 @@ class CaseStatus(str, Enum):
 
 class CaseEvidence(BaseModel):
     """Evidence item in a case."""
-    evidence_id: str = Field(default_factory=lambda: f"evidence_{datetime.now().timestamp()}")
+    evidence_id: str = Field(default_factory=lambda: f"evidence_{datetime.now(timezone.utc).timestamp():.0f}")
     evidence_type: Literal["document", "photo", "email", "letter", "receipt", "recording", "other"]
     title: str
     description: Optional[str] = None
     file_path: Optional[str] = None
     date_created: Optional[date] = None
     relevance_note: Optional[str] = None
-    uploaded_at: datetime = Field(default_factory=datetime.now)
+    uploaded_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 class CaseAction(BaseModel):
     """Action taken in a case."""
-    action_id: str = Field(default_factory=lambda: f"action_{datetime.now().timestamp()}")
+    action_id: str = Field(default_factory=lambda: f"action_{datetime.now(timezone.utc).timestamp():.0f}")
     action_type: Literal["letter_sent", "meeting", "call", "email", "document_filed", "payment", "other"]
     title: str
     description: str
@@ -276,12 +276,12 @@ class CaseAction(BaseModel):
     outcome: Optional[str] = None
     next_step_due: Optional[date] = None
     evidence_ids: List[str] = Field(default_factory=list)
-    created_at: datetime = Field(default_factory=datetime.now)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 class Case(BaseModel):
     """Complete case management model."""
-    case_id: str = Field(default_factory=lambda: f"case_{datetime.now().timestamp()}")
+    case_id: str = Field(default_factory=lambda: f"case_{datetime.now(timezone.utc).timestamp():.0f}")
     title: str
     issue_type: CaseIssueType
     status: CaseStatus = CaseStatus.INITIAL_ASSESSMENT
@@ -311,13 +311,13 @@ class Case(BaseModel):
     case_notes: str = ""
     
     # Metadata
-    created_at: datetime = Field(default_factory=datetime.now)
-    updated_at: datetime = Field(default_factory=datetime.now)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     
     @model_validator(mode='after')
     def update_timestamp(self):
         """Update the updated_at timestamp."""
-        self.updated_at = datetime.now()
+        self.updated_at = datetime.now(timezone.utc)
         return self
 
 
@@ -331,7 +331,7 @@ class CitedAdvisoryResponse(BaseModel):
     limitations: List[str] = Field(default_factory=list)
     recommended_actions: List[str] = Field(default_factory=list)
     case_id: Optional[str] = None
-    created_at: datetime = Field(default_factory=datetime.now)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     
     def add_disclaimer(self) -> str:
         """Add standard legal disclaimer."""

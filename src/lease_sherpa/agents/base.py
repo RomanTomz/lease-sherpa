@@ -62,7 +62,7 @@ class BaseLeaseAgent(ABC):
         if response_model:
             result = await self.agent.run(
                 prompt,
-                response_model=response_model
+                output_type=response_model
             )
             # Handle different pydantic-ai versions
             if hasattr(result, 'data'):

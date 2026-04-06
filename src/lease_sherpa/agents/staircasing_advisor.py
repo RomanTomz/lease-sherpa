@@ -327,13 +327,38 @@ class StaircasingAdvisorAgent(BaseLeaseAgent):
     async def _calculate_staircasing_costs(
         self,
         property_value: Decimal,
-        current_share: Decimal, 
+        current_share: Decimal,
         additional_share: Decimal
     ) -> StaircasingCalculation:
         """Internal method to calculate staircasing costs."""
-        # This mirrors the tool but can be called internally
-        return await self.agent.tool_by_name('calculate_staircasing_costs')(
-            property_value, current_share, additional_share, True
+        new_total_share = current_share + additional_share
+        cost_of_share = (property_value * additional_share) / 100
+
+        valuation_fee = Decimal("150.00")
+        admin_fee = Decimal("200.00")
+        legal_fees = Decimal("500.00")
+        total_cost = cost_of_share + valuation_fee + admin_fee + legal_fees
+
+        retained_share = 100 - new_total_share
+        annual_rent = (property_value * retained_share / 100) * Decimal("0.0275")
+        new_monthly_rent = annual_rent / 12
+
+        current_annual_rent = (property_value * (100 - current_share) / 100) * Decimal("0.0275")
+        current_monthly_rent = current_annual_rent / 12
+        monthly_savings = current_monthly_rent - new_monthly_rent
+
+        return StaircasingCalculation(
+            current_share=current_share,
+            additional_share=additional_share,
+            new_total_share=new_total_share,
+            property_value=property_value,
+            cost_of_additional_share=cost_of_share,
+            valuation_fee=valuation_fee,
+            admin_fee=admin_fee,
+            legal_fees_estimate=legal_fees,
+            total_cost=total_cost,
+            new_monthly_rent=new_monthly_rent,
+            monthly_savings=monthly_savings
         )
     
     # Placeholder helper methods (would need full implementation)
